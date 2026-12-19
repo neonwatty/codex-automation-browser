@@ -1,8 +1,10 @@
+import { startRefresh } from "./refresh.js";
 import { render } from "./render.js";
 import { host } from "./dom.js";
 import "./events.js";
 import "./gestures.js";
 render();
+startRefresh();
 const viewport = window.visualViewport;
 function fitKeyboard() {
   if (!viewport || viewport.scale !== 1) return;

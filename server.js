@@ -37,7 +37,7 @@ export function preview(source, allowedHost) {
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'",
+      "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'",
     );
     if (
       allowedHost &&
@@ -47,15 +47,19 @@ export function preview(source, allowedHost) {
       return res.writeHead(403).end("Local access only");
     }
     const path = req.url.split("?")[0];
+    const refresh = path === "/data" && typeof source === "function";
     if (
       !["GET", "HEAD"].includes(req.method) ||
-      (path !== "/" && !assets.has(path))
+      (path !== "/" && !assets.has(path) && !refresh)
     ) {
       return res.writeHead(404).end("Not found");
     }
     try {
-      const [type, body] =
-        path === "/" ? ["text/html", page(source)] : assets.get(path);
+      const [type, body] = refresh
+        ? ["application/json", JSON.stringify(source())]
+        : path === "/"
+          ? ["text/html", page(source)]
+          : assets.get(path);
       res
         .writeHead(200, { "Content-Type": type + "; charset=utf-8" })
         .end(body);

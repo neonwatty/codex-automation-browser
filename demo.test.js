@@ -69,3 +69,19 @@ test("live mode validates the host before reading and never falls back to stale 
   assert.doesNotMatch(await response.text(), /sensitive|Orchard/);
   assert.equal(reads, 2);
 });
+
+test("the refresh endpoint is dynamic and uncached", async (t) => {
+  let reads = 0;
+  const server = createServer(
+    preview(() => ({ live: true, tasks: [], reads: ++reads })),
+  ).listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const url = "http://127.0.0.1:" + server.address().port + "/data";
+  const first = await fetch(url);
+  assert.match(first.headers.get("cache-control"), /no-store/);
+  assert.equal((await first.json()).reads, 1);
+  assert.equal((await (await fetch(url)).json()).reads, 2);
+  assert.equal((await fetch(url, { method: "POST" })).status, 404);
+  assert.equal(reads, 2);
+});

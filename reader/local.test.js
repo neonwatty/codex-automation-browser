@@ -36,15 +36,15 @@ function fixture(t) {
     file,
     String.raw`
  CREATE TABLE automations(id,name,kind,status,cwds,target_thread_id,rrule,model,next_run_at,next_run_nominal_at,last_run_at,prompt);
- CREATE TABLE automation_runs(automation_id,created_at,status,inbox_title,inbox_summary);
+ CREATE TABLE automation_runs(automation_id,created_at,status,inbox_title,inbox_summary,thread_id);
  INSERT INTO automations VALUES
  ('private-a','A Dependabot PR','cron','ACTIVE','["/private/path/demo"]',NULL,'FREQ=DAILY','model',60000,0,0,'private prompt'),
  ('private-b','B','heartbeat','PAUSED','[]','private-thread','FREQ=MINUTELY',NULL,60000,60000,NULL,'private prompt'),
  ('private-c','C','cron','ACTIVE','[]',NULL,'FREQ=YEARLY;COUNT=1',NULL,NULL,30000,NULL,'private prompt');
  INSERT INTO automation_runs VALUES
- ('private-a',0,'ARCHIVED',NULL,NULL),
- ('private-a',60000,'PENDING_REVIEW','Result','Details'),
- ('private-z',90000,'ACCEPTED','orphan',NULL);
+ ('private-a',0,'ARCHIVED',NULL,NULL,'private-run1'),
+ ('private-a',60000,'PENDING_REVIEW','Result','Details','private-run2'),
+ ('private-z',90000,'ACCEPTED','orphan',NULL,'private-run3');
  `,
   );
   return { options, file };
@@ -56,18 +56,19 @@ test("reads fresh rows without changing the database or exposing internal fields
   const first = readLocal(options);
   assert.deepEqual(readFileSync(file), before);
   assert.equal(first.today, "1970-01-01");
-  assert.doesNotMatch(JSON.stringify(first), /private|orphan/);
+  assert.doesNotMatch(JSON.stringify(first), /private|orphan|Details|summary/);
   const [a, b, c] = first.tasks;
   assert.equal(a.project, "demo");
-  assert.deepEqual(a.workflows, ["Dependabot", "PRs & CI"]);
+  assert.deepEqual(a.workflows, ["Dependabot", "PR & CI"]);
   assert.equal(a.nextRun, "1970-01-01 00:01");
   assert.equal(a.nominalTarget, "1970-01-01 00:00");
   assert.equal(a.runs.length, 2);
+  assert.notEqual(a.runs[0].key, a.runs[1].key);
   assert.deepEqual(a.runs[0], {
     time: "1970-01-01 00:01",
     title: "Result",
     status: "Pending review",
-    summary: "Details",
+    key: a.runs[0].key,
   });
   assert.equal(b.project, "Unassigned");
   assert.equal(b.mode, "Follow-up");
@@ -122,4 +123,25 @@ test("recognizes simple cadence rules without extrapolating complex recurrences"
   assert.equal(schedule("FREQ=DAILY;BYMONTHDAY=1").frequency, "Custom");
   assert.equal(schedule("FREQ=HOURLY;INTERVAL=0").frequency, "Custom");
   assert.deepEqual(workflows("Sentry issues"), ["Sentry", "Issues"]);
+});
+
+test("local labels match task identities across reordering and leave new tasks discoverable", (t) => {
+  const { options, file } = fixture(t);
+  const id = readLocal(options).tasks[0].key;
+  const labels = {
+    aliases: { demo: "Orchard" },
+    tags: { [id]: ["Maintenance"] },
+  };
+  execute(file, "UPDATE automations SET name='Z' WHERE id='private-a'");
+  const view = readLocal({ ...options, labels });
+  const task = view.tasks.at(-1);
+  assert.equal(task.key, id);
+  assert.equal(task.project, "Orchard");
+  assert.deepEqual(task.workflows, ["Maintenance"]);
+  assert.equal(task.workflowSource, "Local tags");
+  assert.equal(view.tasks[0].workflowSource, "Task name");
+  assert.equal(
+    schedule("FREQ=DAILY;BYHOUR=7;BYMINUTE=0;BYSECOND=0").schedule,
+    "Daily · 07:00",
+  );
 });

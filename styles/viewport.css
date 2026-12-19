@@ -117,3 +117,34 @@ body {
     padding-top: max(2px, env(safe-area-inset-top, 0px));
   }
 }
+
+#cpx26 .cx .refresh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--acc);
+  font-weight: 550;
+  min-height: 44px;
+  margin-block: -8px;
+  font-size: 13px;
+}
+
+#cpx26 .cx .refresh svg {
+  width: 16px;
+  height: 16px;
+}
+
+#cpx26 .cx .refreshError {
+  background: var(--low);
+  color: var(--orange1);
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
+  width: 100%;
+  padding: 6px;
+}
+
+#cpx26 .cx .meta .refresh span {
+  font: inherit;
+  color: inherit;
+}
