@@ -1,3 +1,4 @@
+import "./swipe.js";
 import { startRefresh } from "./refresh.js";
 import { render } from "./render.js";
 import { host } from "./dom.js";

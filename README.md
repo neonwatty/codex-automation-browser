@@ -1,6 +1,6 @@
 # Codex Automation Browser
 
-Browse Codex automations by project, workflow, schedule and status. Projects opens first. Tasks, Agenda and Results keep the current scope. The [read-only MVP](docs/read-only-mvp.md) describes what the local reader can verify and what still needs testing before phone access.
+Browse Codex automations by project, workflow, schedule and status. Projects opens first. Types lists workflows across every project, with independent search and frequency filters. Tasks, Agenda and Results keep the current project scope. The [read-only MVP](docs/read-only-mvp.md) describes what the local reader can verify and what still needs testing before phone access.
 
 ## Try the fictional demo
 
@@ -26,6 +26,12 @@ Open [the private local view](http://127.0.0.1:4319). Each page load and refresh
 **Keep live mode on a trusted computer.** The page includes automation names, folder names, schedules, run titles, timestamps and inbox statuses. Titles can contain sensitive text. Live mode never reads inbox summaries or prompts. Any local process able to reach the listener could read them. Live mode binds to IPv4 loopback and has no login or tunnel support. Never publish the served HTML or forward this port. A [private phone deployment](docs/read-only-mvp.md#private-phone-pilot) needs a separate authenticated origin.
 
 The reader depends on the local Codex SQLite schema and Node's built-in SQLite module. Node may print an experimental warning. A missing or incompatible automation database returns an error. No replica, background job, credentials or write access to Codex are required.
+
+## Mobile interactions
+
+Open Types → Dependabot to see matches grouped by project, including paused schedules. Swipe right within a detail page to go back or use the back button. Pull down at the top of a live list to refresh. The app leaves the screen edges for browser gestures and respects reduced motion.
+
+The [native SwiftUI prototype](ios/README.md) has separate simulator tests and shares the read-only data contract. It is optional for web development.
 
 ## Development
 

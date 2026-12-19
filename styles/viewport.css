@@ -148,3 +148,19 @@ body {
   font: inherit;
   color: inherit;
 }
+
+#cpx26 .cx .pullHint {
+  height: 0;
+  position: relative;
+  text-align: center;
+  top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--acc);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cpx26 .cx .pullHint {
+    height: 36px;
+  }
+}

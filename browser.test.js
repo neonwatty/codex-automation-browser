@@ -172,3 +172,67 @@ test("foreground refresh updates the directory and a removed project returns to 
   assert.equal(doc.querySelector("h2").textContent, "Projects");
   assert.doesNotMatch(view(), /Orchard/);
 });
+
+test("Types spans projects, groups matches, and preserves independent navigation", async (t) => {
+  const sampleCopy = structuredClone(sample);
+  const second = sampleCopy.tasks.find((task) => task.project !== "Orchard");
+  second.workflows = ["Dependabot", "Issues"];
+  second.frequency = "Daily";
+  const { doc, view, click } = await browser(t, sampleCopy);
+  assert.deepEqual(
+    [...doc.querySelectorAll("nav button")].map((b) => b.textContent),
+    ["Projects", "Types", "Tasks", "Agenda", "Results"],
+  );
+  click("project", "Orchard");
+  click("tab", 4);
+  click("type", "Dependabot");
+  assert.ok(view().includes(second.project));
+  assert.match(view(), /Orchard/);
+  click("filters");
+  click("freq", "Interval");
+  click("apply");
+  assert.ok(!view().includes(second.name));
+  click("task", 1);
+  click("tab", 0);
+  assert.match(view(), /Orchard/);
+  click("tab", 4);
+  click("back");
+  assert.ok(!view().includes(second.name));
+  click("typeBack");
+  assert.match(view(), /Workflow types/);
+});
+
+test("swipe back returns to Types and pulling down refreshes only at the top", async (t) => {
+  const fixture = liveFixture();
+  const { doc, click } = await browser(t, fixture);
+  const win = doc.defaultView;
+  let calls = 0;
+  win.fetch = async () => {
+    calls++;
+    return { ok: true, json: async () => fixture };
+  };
+  const body = doc.querySelector(".scroll");
+  const gesture = (x, y) => {
+    for (const [action, clientX, clientY] of [
+      ["touchstart", 50, 70],
+      ["touchmove", x, y],
+      ["touchend", x, y],
+    ]) {
+      const event = new win.Event(action, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "touches", {
+        value: [{ clientX, clientY }],
+      });
+      body.dispatchEvent(event);
+    }
+  };
+  click("tab", 4);
+  click("type", "Dependabot");
+  gesture(190, 75);
+  assert.ok(doc.querySelector("[data-do=type]"));
+  body.scrollTop = 100;
+  gesture(50, 190);
+  assert.equal(calls, 0);
+  body.scrollTop = 0;
+  gesture(50, 190);
+  assert.equal(calls, 1);
+});

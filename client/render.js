@@ -1,5 +1,6 @@
 import { filtered, s, ui, filters, projects } from "./state.js";
 import { body, data, pane, head, nav } from "./dom.js";
+import { typeView, typeHeader } from "./types.js";
 import { directory } from "./directory.js";
 import { summary, tasks } from "./project.js";
 import { agenda, results } from "./agenda.js";
@@ -21,7 +22,7 @@ function drawBody() {
   body.innerHTML =
     s.tab === 0 && !s.p
       ? directory()
-      : [summary, tasks, agenda, results][s.tab](list);
+      : [summary, tasks, agenda, results, typeView][s.tab](list);
   icons();
 }
 function backButton(inside) {
@@ -67,6 +68,7 @@ function chipsForView() {
   return chips;
 }
 function headerMarkup(inside, dir, scoped) {
+  if (!inside && s.tab === 4) return typeHeader();
   const chips = chipsForView(),
     top = backButton(inside);
   return inside
@@ -129,11 +131,11 @@ function render(pos = 0) {
     scoped = !!s.p || !!s.tab;
   pane.classList.toggle("reading", inside);
   head.innerHTML = headerMarkup(inside, dir, scoped);
-  nav.innerHTML = tabs
-    .map((t, i) =>
+  nav.innerHTML = [0, 4, 1, 2, 3]
+    .map((i) =>
       btn(
         "tab",
-        ico(tabico[i]) + t,
+        ico(tabico[i]) + tabs[i],
         "",
         i,
         i === s.tab ? 'aria-current="page"' : "",

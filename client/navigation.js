@@ -16,7 +16,11 @@ function announce() {
   const dir = !s.tab && !s.p,
     heading =
       (data[s.detail] && body.querySelector("h2")?.textContent) ||
-      (dir ? "Projects" : (s.p || "All projects") + ", " + tabs[s.tab]);
+      (s.tab === 4
+        ? ui.type || "Types"
+        : dir
+          ? "Projects"
+          : (s.p || "All projects") + ", " + tabs[s.tab]);
   const message = dir
     ? body.querySelectorAll("[data-do=project]").length + " projects"
     : body.querySelector(".hero small,.section span,.empty b")?.innerText || "";
@@ -56,6 +60,12 @@ function changeTab(i) {
   if (!ui.timeline.length) positions[s.tab] = body.scrollTop;
   else ui.timeline.at(-1).scroll = body.scrollTop;
   const same = i === s.tab;
+  const direction = [0, 4, 1, 2, 3];
+  const delta = direction.indexOf(i) - direction.indexOf(s.tab);
+  if (same && i === 4 && ui.type) {
+    ui.type = "";
+    ui.typeFreq = [];
+  }
   if (same && i === 0 && s.p) {
     showDirectory();
     return;
@@ -69,7 +79,7 @@ function changeTab(i) {
   if (same) positions[i] = 0;
   render(route?.scroll ?? positions[i]);
   focusOn("tab", i, nav);
-  move(body);
+  move(body, delta ? "translateX(" + Math.sign(delta) * 16 + "px)" : "none");
   announce();
 }
 function updateScope(k, v) {
@@ -115,7 +125,27 @@ function updateScope(k, v) {
   if (k === "day") s.day = v;
   if (k === "week") s.day = add(s.day, +v);
 }
+function typeAction(k, v) {
+  if (k === "type") {
+    ui.typePos = body.scrollTop;
+    ui.type = v;
+    ui.typeFreq = [];
+  } else if (k === "typeBack") {
+    ui.type = "";
+    ui.typeFreq = [];
+  } else if (k === "removeType")
+    ui.typeFreq = ui.typeFreq.filter((f) => f !== v);
+  else if (k === "resetType") ui.typeFreq = [];
+  else return false;
+  render(k === "typeBack" ? ui.typePos : 0);
+  if (k === "typeBack") focusOn("type", v, body);
+  else focusOn("typeBack");
+  move(body, k === "typeBack" ? "translateX(-22px)" : "translateX(22px)");
+  announce();
+  return true;
+}
 function navigate(k, v) {
+  if (typeAction(k, v)) return;
   if (k === "tab") {
     changeTab(+v);
     return;
@@ -160,7 +190,10 @@ function navigate(k, v) {
   } else if (k === "status" || k === "library") focusOn("status", v);
   else if (k === "selectProject" || k === "allTasks" || k === "allresults")
     focusOn("choose");
-  else focusOn("filters");
+  else {
+    focusOn("filters");
+    if (k === "apply" || k === "remove") move(body, "translateY(7px)");
+  }
   announce();
 }
 export { announce, navigate };

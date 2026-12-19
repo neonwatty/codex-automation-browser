@@ -25,3 +25,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  ios:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - run: xcodegen generate
+      - run: |
+          xcodebuild test -quiet -project AutomationBrowser.xcodeproj \
+            -scheme AutomationBrowser -parallel-testing-enabled NO \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest'

@@ -37,6 +37,12 @@ import {
   GraduationCap,
   ChartLine,
   RefreshCw,
+  PackageCheck,
+  TriangleAlert,
+  CircleDot,
+  GitPullRequest,
+  Activity,
+  Rocket,
 } from "lucide";
 const glyphs = {
   Sprout,
@@ -75,6 +81,12 @@ const glyphs = {
   GraduationCap,
   ChartLine,
   RefreshCw,
+  PackageCheck,
+  TriangleAlert,
+  CircleDot,
+  GitPullRequest,
+  Activity,
+  Rocket,
 };
 function icons() {
   createIcons({ icons: glyphs, attrs: { width: 19, height: 19 } });
@@ -125,8 +137,8 @@ const section = (t, link = "") =>
   '<div class="bar section"><span>' + esc(t) + "</span>" + link + "</div>";
 const box = (x) => '<div class="box">' + x + "</div>";
 const chevron = ico("chevron-right"),
-  tabs = ["Projects", "Tasks", "Agenda", "Results"],
-  tabico = ["folders", "list-checks", "calendar-days", "history"];
+  tabs = ["Projects", "Tasks", "Agenda", "Results", "Types"],
+  tabico = ["folders", "list-checks", "calendar-days", "history", "layers"];
 const no = (what, link = "") =>
   '<div class="empty">' +
   ico("search") +

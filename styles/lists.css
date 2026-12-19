@@ -134,7 +134,7 @@
 
 #cpx26 .cx nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px 7px 9px;
   background: var(--paper);
   border-top: 1px solid var(--edge);
@@ -148,7 +148,7 @@
   justify-content: center;
   text-align: center;
   color: var(--mut);
-  font-size: 12px;
+  font-size: clamp(11px, 3vw, 12px);
   font-weight: 550;
   min-height: 56px;
 }
@@ -190,4 +190,29 @@
   line-height: 1.48;
   color: var(--mut);
   margin: 15px 2px;
+}
+
+#cpx26 .cx .typeTotal {
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #cpx26 .cx .chip,
+  #cpx26 .cx nav button,
+  #cpx26 .cx .row {
+    transition:
+      background-color 160ms,
+      color 160ms,
+      transform 140ms;
+  }
+
+  #cpx26 .cx .chip:active,
+  #cpx26 .cx nav button:active {
+    transform: scale(0.96);
+  }
+
+  #cpx26 .cx .row:active {
+    transform: scale(0.988);
+  }
 }
