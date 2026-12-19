@@ -14,6 +14,7 @@ async function browser(t, fixture = sample) {
   const url = "http://127.0.0.1:" + server.address().port;
   const dom = new JSDOM(await (await fetch(url)).text(), {
     runScripts: "outside-only",
+    pretendToBeVisual: true,
     url,
   });
   t.after(() => dom.window.close());
@@ -95,4 +96,79 @@ test("folder names and run content stay plain text", async (t) => {
 test("a successful empty read has a distinct empty state", async (t) => {
   const { view } = await browser(t, { ...sample, tasks: [] });
   assert.match(view(), /No automations found/);
+});
+
+function liveFixture() {
+  const fixture = structuredClone(sample);
+  fixture.live = true;
+  fixture.label = "Read 2026-12-19 07:06 · America/Phoenix";
+  for (const task of fixture.tasks) {
+    task.key = "task-" + task.index;
+    task.runs.forEach((r, j) => (r.key = "run-" + j));
+  }
+  return fixture;
+}
+
+test("refresh keeps the selected project and result when tasks and runs shift", async (t) => {
+  const fixture = liveFixture();
+  const { doc, click, view } = await browser(t, fixture);
+  click("project", "Orchard");
+  click("task", 0);
+  click("subpage", -2);
+  click("result", "0,1");
+  const run = fixture.tasks[0].runs[1];
+  run.title = "Updated result";
+  fixture.tasks[0].runs.unshift({
+    ...run,
+    key: "different",
+    title: "Newest result",
+  });
+  fixture.tasks.reverse().forEach((task, i) => (task.index = i));
+  doc.defaultView.fetch = async () => ({ ok: true, json: async () => fixture });
+  await doc.querySelector(".refresh").onclick();
+  assert.match(view(), /Updated result/);
+  click("back");
+  assert.match(view(), /Newest result/);
+  click("back");
+  assert.match(view(), /Triage new issues/);
+  click("back");
+  assert.match(view(), /Orchard/);
+});
+
+test("a failed refresh keeps the previous page and retry respects filters", async (t) => {
+  const fixture = liveFixture();
+  const { doc, click, view } = await browser(t, fixture);
+  click("project", "Orchard");
+  click("filters");
+  click("f", "Dependabot");
+  click("apply");
+  const previous = view();
+  const button = doc.querySelector(".refresh");
+  const warning = doc.querySelector(".refreshError");
+  doc.defaultView.fetch = async () => ({ status: 503, ok: false });
+  await button.onclick();
+  assert.equal(view(), previous);
+  assert.ok(!warning.hidden);
+  fixture.tasks[1].name = "Updated dependency review";
+  doc.defaultView.fetch = async () => ({ ok: true, json: async () => fixture });
+  await warning.onclick();
+  assert.ok(warning.hidden);
+  assert.match(view(), /Updated dependency review/);
+  assert.doesNotMatch(view(), /Triage new issues/);
+  doc.defaultView.fetch = async () => ({ type: "opaqueredirect" });
+  await button.onclick();
+  assert.match(warning.textContent, /Sign in again/);
+});
+
+test("foreground refresh updates the directory and a removed project returns to Projects", async (t) => {
+  const fixture = liveFixture();
+  const { doc, click, view } = await browser(t, fixture);
+  click("project", "Orchard");
+  fixture.tasks = fixture.tasks.filter((task) => task.project !== "Orchard");
+  fixture.tasks.forEach((task, i) => (task.index = i));
+  doc.defaultView.fetch = async () => ({ ok: true, json: async () => fixture });
+  doc.dispatchEvent(new doc.defaultView.Event("visibilitychange"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(doc.querySelector("h2").textContent, "Projects");
+  assert.doesNotMatch(view(), /Orchard/);
 });

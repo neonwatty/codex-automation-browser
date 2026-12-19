@@ -60,6 +60,7 @@ function advanced(t) {
     fact("Project", t.project) +
     fact("Group source", t.groupSource) +
     fact("Workflow", t.workflows.join(", ")) +
+    fact("Tag source", t.workflowSource) +
     fact("Folder", t.repo !== t.project ? t.repo : "") +
     fact("Mode", t.mode) +
     fact("Model", t.model);
@@ -95,11 +96,7 @@ function detail() {
     const fromTask = prior?.id === t.index && prior.run === -1;
     return (
       story(r.title || "Recorded run", briefStamp(r.time), t.project) +
-      box(
-        '<p class="prose">' +
-          esc(r.summary || "This run has no saved summary.") +
-          "</p>",
-      ) +
+      (r.summary ? box('<p class="prose">' + esc(r.summary) + "</p>") : "") +
       blockWrap(box(fact("Inbox status", r.status))) +
       section("Automation") +
       (fromTask
@@ -144,7 +141,7 @@ function overview(t, name) {
             "Latest " +
             (last.title ? "result" : "run") +
             "</span><b>" +
-            esc(last.title || "Run recorded without a summary") +
+            esc(last.title || "Recorded run") +
             "</b><small>" +
             briefStamp(last.time) +
             "</small></span>" +

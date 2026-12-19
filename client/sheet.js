@@ -137,7 +137,7 @@ function openSheet(mode) {
       groupBtns("f", types) +
       section("Frequency") +
       groupBtns("freq", cadences) +
-      '<p class="quiet">Types are inferred from task names. Match any selected type and any selected frequency. These filters follow you across views.</p>';
+      '<p class="quiet">Types use local tags or task names. Match any selected type and any selected frequency. These filters follow you across views.</p>';
   } else if (isP) markup = projectPicker();
   else markup = monthOptions();
   sheet.innerHTML =

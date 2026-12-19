@@ -5,8 +5,11 @@ const when = (v) =>
       v.slice(13, 16) +
       (+v.slice(11, 13) > 11 ? " pm" : " am")
     : "—";
-const today = snapshot.today,
-  day = (v) => v.slice(0, 10),
+let today = snapshot.today;
+export function updateDay(value) {
+  today = value;
+}
+const day = (v) => v.slice(0, 10),
   toD = (v) => new Date(day(v) + "T12:00:00Z"),
   iso = (d) => d.toISOString().slice(0, 10),
   add = (v, n) => iso(new Date(+toD(v) + 86400000 * n));

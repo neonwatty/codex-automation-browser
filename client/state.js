@@ -1,22 +1,7 @@
 import { data, snapshot } from "./dom.js";
 import { today } from "./calendar.js";
-const unique = (arr) => [...new Set(arr)],
-  projects = unique(data.map((t) => t.project)).sort(),
-  types = unique(data.flatMap((t) => t.workflows)).sort(),
-  cadences = unique(data.map((t) => t.frequency)).sort();
-const history = data
-  .flatMap((t) =>
-    t.runs.map((r, j) => ({ t, v: r.time, r, j, cls: "", code: "Run" })),
-  )
-  .sort((a, b) => b.v.localeCompare(a.v));
-const events = [...history];
-for (const t of data) {
-  if (t.lastRun && !t.runs.length)
-    events.push({ t, v: t.lastRun, cls: "", code: "Last run" });
-  if (!t.nextRun) continue;
-  events.push({ t, v: t.nextRun, cls: "future", code: "Next" });
-}
-events.sort((a, b) => a.v.localeCompare(b.v));
+const unique = (arr) => [...new Set(arr)];
+let projects, types, cadences, history, events, ranked, grouped;
 const seed = () => ({
   tab: 0,
   p: "",
@@ -63,19 +48,38 @@ const sort = (a, b) =>
 const filtered = (state = s) =>
   data.filter((t) => isMatch(t, state)).sort(sort);
 const group = (p) => data.filter((t) => t.project === p);
-const ranked = projects
-  .slice()
-  .sort(
+export function rebuild() {
+  projects = unique(data.map((t) => t.project)).sort();
+  types = unique(data.flatMap((t) => t.workflows)).sort();
+  cadences = unique(data.map((t) => t.frequency)).sort();
+  history = data
+    .flatMap((t) =>
+      t.runs.map((r, j) => ({ t, v: r.time, r, j, cls: "", code: "Run" })),
+    )
+    .sort((a, b) => b.v.localeCompare(a.v));
+  events = [...history];
+  for (const t of data) {
+    if (t.lastRun && !t.runs.length)
+      events.push({ t, v: t.lastRun, cls: "", code: "Last run" });
+    if (!t.nextRun) continue;
+    events.push({ t, v: t.nextRun, cls: "future", code: "Next" });
+  }
+  events.sort((a, b) => a.v.localeCompare(b.v));
+  ranked = projects
+    .slice()
+    .sort(
+      (a, b) =>
+        group(b).filter((t) => t.nextRun).length -
+          group(a).filter((t) => t.nextRun).length ||
+        group(b).length - group(a).length,
+    );
+  grouped = unique([...(snapshot.order || []), ...ranked]).sort(
     (a, b) =>
-      group(b).filter((t) => t.nextRun).length -
-        group(a).filter((t) => t.nextRun).length ||
-      group(b).length - group(a).length,
+      Number(group(b).some((t) => t.nextRun)) -
+      Number(group(a).some((t) => t.nextRun)),
   );
-const grouped = unique([...(snapshot.order || []), ...ranked]).sort(
-  (a, b) =>
-    Number(group(b).some((t) => t.nextRun)) -
-    Number(group(a).some((t) => t.nextRun)),
-);
+}
+rebuild();
 const filters = () => [...s.f, ...s.freq];
 function resetPositions() {
   positions.fill(0);

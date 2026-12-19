@@ -26,6 +26,7 @@ export function schedule(rule) {
   );
   if (parts.COUNT === "1")
     return { frequency: "One-time", schedule: "One-time" };
+  if (parts.BYSECOND === "0") delete parts.BYSECOND;
   const custom = { frequency: "Custom", schedule: "Custom schedule" };
   if (
     Object.keys(parts).some(
@@ -76,7 +77,12 @@ const categories = [
   ["Dependabot", /dependabot/i],
   ["Sentry", /sentry/i],
   ["Issues", /\bissues?\b/i],
-  ["PRs & CI", /\b(prs?|ci|pull requests?)\b/i],
+  ["PR & CI", /\b(prs?|ci|pull requests?)\b/i],
+  ["Monitoring", /\b(monitor|watch|check|track|monitoring|poll)\b/i],
+  ["SEO", /\bseo\b/i],
+  ["Analytics", /\b(analytics|posthog)\b/i],
+  ["Reminders", /\b(remind|reminder)\b/i],
+  ["Deploys", /\b(deploy|deployment|deployments|deploys)\b/i],
   ["Audits", /\baudit(s|ing)?\b/i],
 ];
 export function workflows(name) {

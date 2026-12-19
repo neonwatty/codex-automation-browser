@@ -21,9 +21,9 @@ On the Mac running Codex, use the same install and run a separate local server.
 npm run live
 ```
 
-Open [the private local view](http://127.0.0.1:4319). Each reload reads from `$CODEX_HOME`, defaulting to `~/.codex`. Check the read time in the header. Reloading resets the view to Projects. Stop the server with Control-C.
+Open [the private local view](http://127.0.0.1:4319). Each page load and refresh reads from `$CODEX_HOME`, defaulting to `~/.codex`. Tap the update time to refresh in place. The view also refreshes every minute while visible and when returning to the tab. These updates preserve your selection and filters. A full browser reload starts over in Projects. Stop the server with Control-C.
 
-**Keep live mode on a trusted computer.** The page includes automation names, folder names, schedules, run titles and available inbox summaries. These can contain sensitive text. Any local process able to reach the listener could read them. Live mode binds to IPv4 loopback and has no login or tunnel support. Never publish the served HTML or forward this port.
+**Keep live mode on a trusted computer.** The page includes automation names, folder names, schedules, run titles, timestamps and inbox statuses. Titles can contain sensitive text. Live mode never reads inbox summaries or prompts. Any local process able to reach the listener could read them. Live mode binds to IPv4 loopback and has no login or tunnel support. Never publish the served HTML or forward this port. A [private phone deployment](docs/read-only-mvp.md#private-phone-pilot) needs a separate authenticated origin.
 
 The reader depends on the local Codex SQLite schema and Node's built-in SQLite module. Node may print an experimental warning. A missing or incompatible automation database returns an error. No replica, background job, credentials or write access to Codex are required.
 

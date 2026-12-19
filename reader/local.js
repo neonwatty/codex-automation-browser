@@ -1,7 +1,12 @@
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { basename, join } from "node:path";
 import { homedir } from "node:os";
 import { schedule, workflows } from "./schedule.js";
+
+function key(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
 
 function query(path, read) {
   const db = new DatabaseSync(path, { readOnly: true });
@@ -22,7 +27,7 @@ function inventory(home) {
       .all(),
     runs: db
       .prepare(
-        "SELECT automation_id,created_at,status,inbox_title,inbox_summary FROM automation_runs ORDER BY created_at DESC",
+        "SELECT automation_id,thread_id,created_at,status,inbox_title FROM automation_runs ORDER BY created_at DESC,thread_id",
       )
       .all(),
   }));
@@ -44,7 +49,7 @@ function threadFolders(home, tasks) {
   }
 }
 
-function group(row, folders) {
+function group(row, folders, aliases) {
   const paths = JSON.parse(row.cwds ?? "[]");
   if (!Array.isArray(paths)) throw new Error("Unsupported working directories");
   if (paths.length > 1)
@@ -55,14 +60,17 @@ function group(row, folders) {
     };
   const folder = paths[0] || folders.get(row.target_thread_id);
   const repo = folder ? basename(folder) : "";
+  const alias = repo && Object.hasOwn(aliases, repo) ? aliases[repo] : null;
   return {
-    project: repo || "Unassigned",
-    repo,
-    groupSource: !repo
-      ? "No folder available"
-      : paths[0]
-        ? "Automation folder"
-        : "Conversation folder",
+    project: alias || repo || "Unassigned",
+    repo: alias ? "" : repo,
+    groupSource: alias
+      ? "Local folder alias"
+      : !repo
+        ? "No folder available"
+        : paths[0]
+          ? "Automation folder"
+          : "Conversation folder",
   };
 }
 
@@ -88,24 +96,28 @@ function histories(runs, stamp) {
       time: stamp(row.created_at),
       title: row.inbox_title ?? "",
       status: status[0].toUpperCase() + status.slice(1),
-      summary: row.inbox_summary ?? "",
+      key: key(row.thread_id),
     });
     records.set(row.automation_id, items);
   }
   return records;
 }
 
-function projectTask(row, i, { folders, records, stamp }) {
+function projectTask(row, i, { folders, records, stamp, labels }) {
   if (!["ACTIVE", "PAUSED"].includes(row.status))
     throw new Error("Unknown automation status");
   const paused = row.status === "PAUSED";
   const start = paused ? "" : stamp(row.next_run_at);
+  const id = key(row.id);
+  const assigned = labels.tags?.[id];
   return {
+    key: id,
     index: i,
     name: row.name,
-    ...group(row, folders),
+    ...group(row, folders, labels.aliases ?? {}),
     ...schedule(row.rrule),
-    workflows: workflows(row.name),
+    workflows: assigned ?? workflows(row.name),
+    workflowSource: assigned ? "Local tags" : "Task name",
     status: paused ? "Paused" : start ? "Scheduled" : "No next run",
     mode:
       row.kind === "heartbeat"
@@ -125,21 +137,24 @@ function projectTask(row, i, { folders, records, stamp }) {
 export function readLocal({
   home = process.env.CODEX_HOME || join(homedir(), ".codex"),
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  labels = {},
   now = Date.now(),
 } = {}) {
   const { tasks, runs } = inventory(home);
   const stamp = clock(zone);
   const context = {
+    labels,
     stamp,
     folders: threadFolders(home, tasks),
     records: histories(runs, stamp),
   };
   const timestamp = stamp(now);
   return {
+    live: true,
     today: timestamp.slice(0, 10),
     zone,
     label: "Read " + timestamp + " · " + zone,
-    icons: {},
+    icons: labels.icons ?? {},
     tasks: tasks.map((row, i) => projectTask(row, i, context)),
   };
 }

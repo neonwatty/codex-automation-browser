@@ -26,6 +26,17 @@ import {
   Inbox,
   CirclePause,
   Workflow,
+  Bug,
+  Globe,
+  AudioLines,
+  Armchair,
+  Play,
+  Wrench,
+  Briefcase,
+  PenLine,
+  GraduationCap,
+  ChartLine,
+  RefreshCw,
 } from "lucide";
 const glyphs = {
   Sprout,
@@ -53,6 +64,17 @@ const glyphs = {
   Inbox,
   CirclePause,
   Workflow,
+  Bug,
+  Globe,
+  AudioLines,
+  Armchair,
+  Play,
+  Wrench,
+  Briefcase,
+  PenLine,
+  GraduationCap,
+  ChartLine,
+  RefreshCw,
 };
 function icons() {
   createIcons({ icons: glyphs, attrs: { width: 19, height: 19 } });
@@ -78,8 +100,8 @@ const btn = (a, x, c = "", v = "", attr = "") =>
   "</button>";
 const label = (t) => 'aria-label="' + esc(t) + '"',
   pressed = (b) => 'aria-pressed="' + !!b + '"';
-const symbols = snapshot.icons;
 const badge = (p) => {
+  const symbols = snapshot.icons;
   const [ic, color] = Object.hasOwn(symbols, p)
     ? symbols[p]
     : ["folder", "acc"];
