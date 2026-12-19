@@ -1,0 +1,15 @@
+node_modules/
+.DS_Store
+.env*
+*.log
+*.sqlite*
+*.db
+*.toml
+*.pem
+*.key
+*.local.*
+private/
+snapshots/
+*.json
+!package.json
+!package-lock.json

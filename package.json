@@ -1,0 +1,17 @@
+{
+  "name": "codex-automation-browser",
+  "version": "0.1.0",
+  "description": "A mobile-first, read-only prototype for exploring Codex automations",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node demo.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "lucide": "1.94.0"
+  }
+}
