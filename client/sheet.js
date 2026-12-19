@@ -69,8 +69,9 @@ function projectPicker(q = "") {
             .join(""),
       );
 }
+import { typeMatches } from "./types.js";
 function updateCount() {
-  const list = filtered(ui.draft);
+  const list = s.tab === 4 ? typeMatches(ui.draft.freq) : filtered(ui.draft);
   const n =
     s.tab === 1
       ? list.filter((t) => active(t)).length
@@ -133,11 +134,12 @@ function openSheet(mode) {
         .join("") +
       "</div>";
     markup =
-      section("Workflow type") +
-      groupBtns("f", types) +
+      (s.tab === 4 ? "" : section("Workflow type") + groupBtns("f", types)) +
       section("Frequency") +
       groupBtns("freq", cadences) +
-      '<p class="quiet">Types use local tags or task names. Match any selected type and any selected frequency. These filters follow you across views.</p>';
+      (s.tab === 4
+        ? ""
+        : '<p class="quiet">Match any selected type and any selected frequency. Filters follow you across Projects, Tasks, Agenda and Results.</p>');
   } else if (isP) markup = projectPicker();
   else markup = monthOptions();
   sheet.innerHTML =

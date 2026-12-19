@@ -16,6 +16,7 @@ import {
 import { toD, stamp, briefStamp } from "./calendar.js";
 import { snapshot, data } from "./dom.js";
 function panelName(route) {
+  if (!route && s.tab === 4) return ui.type || "Types";
   if (!route) return s.tab === 0 && s.p ? s.p : tabs[s.tab];
   return route.run >= 0
     ? "Result"

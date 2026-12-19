@@ -19,7 +19,8 @@ function matchingTasks(list) {
       paused = list.filter((t) => t.status === "Paused");
     const block = (label, items) =>
       items.length
-        ? section(label + " · " + items.length) + box(items.map(row).join(""))
+        ? section(label + " · " + items.length) +
+          box(items.map((t) => row(t)).join(""))
         : "";
     return (
       '<div class="hero">' +
@@ -119,7 +120,7 @@ function tasks(list) {
       (s.st === "All" ? "All tasks" : s.st + " tasks") + " · " + rows.length,
     ) +
     (rows.length
-      ? box(rows.map(row).join(""))
+      ? box(rows.map((t) => row(t)).join(""))
       : no(
           s.st === "All"
             ? "No matching tasks"

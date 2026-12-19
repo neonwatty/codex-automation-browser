@@ -7,6 +7,7 @@
 | View       | What should be possible                                                                                                                                                                                     |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Projects   | Start in a searchable directory. See the next planned start, scheduled and paused counts, and warnings for active tasks without a next run. Include paused-only groups.                                     |
+| Types      | Start across all projects. Search workflow labels and open one to see scheduled and paused automations grouped by project. Frequency filters stay in Types.                                                 |
 | Tasks      | Browse all projects or one project. Search by name, workflow or schedule. Switch between active, paused and all tasks. Apply workflow and frequency filters in a sheet. Cancel leaves prior choices intact. |
 | Automation | Show status, schedule, next run and the latest available result first. Open history or advanced details for more information. Keep the return path when switching tabs.                                     |
 | Agenda     | Swipe or use buttons to browse weeks. Show recorded entries and the next planned start only. Never generate future repeats from a recurrence rule.                                                          |

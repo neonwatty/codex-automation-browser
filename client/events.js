@@ -13,6 +13,13 @@ host.addEventListener("input", (e) => {
       pick(".sheetBody").querySelectorAll("button").length + " choices";
     return;
   }
+  if (s.tab === 4) {
+    ui.typeQuery = e.target.value;
+    drawBody();
+    body.scrollTop = 0;
+    announce();
+    return;
+  }
   if (s.tab === 0) ui.mainSearch = e.target.value;
   else s.q = e.target.value;
   resetPositions();
@@ -32,7 +39,11 @@ host.addEventListener("click", (e) => {
     v = el.dataset.val;
   if (["filters", "choose", "month"].includes(k)) {
     ui.lastFocus = el;
-    ui.draft = { ...s, f: [...s.f], freq: [...s.freq] };
+    ui.draft = {
+      ...s,
+      f: [...s.f],
+      freq: [...(s.tab === 4 ? ui.typeFreq : s.freq)],
+    };
     openSheet(k);
     return;
   }
@@ -57,7 +68,8 @@ host.addEventListener("click", (e) => {
     updateCount();
     return;
   }
-  if (k === "apply") {
+  if (k === "apply" && s.tab === 4) ui.typeFreq = ui.draft.freq;
+  else if (k === "apply") {
     s.f = ui.draft.f;
     s.freq = ui.draft.freq;
     resetPositions();

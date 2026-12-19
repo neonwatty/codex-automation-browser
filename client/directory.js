@@ -44,11 +44,16 @@ function projectRow(p) {
     p,
   );
 }
-const row = (t) =>
+const row = (t, groupedByType = false) =>
   btn(
     "task",
-    (!s.p ? badge(t.project) : "") +
-      pair(t.name, (s.p ? t.workflows[0] : t.project) + " · " + t.schedule) +
+    (!s.p && !groupedByType ? badge(t.project) : "") +
+      pair(
+        t.name,
+        groupedByType
+          ? t.schedule
+          : (s.p ? t.workflows[0] : t.project) + " · " + t.schedule,
+      ) +
       '<span class="n">' +
       (t.nextRun
         ? (day(t.nextRun) === today ? "Today" : dateLabel(t.nextRun)) +

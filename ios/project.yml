@@ -1,0 +1,40 @@
+name: AutomationBrowser
+options:
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  SWIFT_VERSION: "6.0"
+  SWIFT_STRICT_CONCURRENCY: complete
+  GENERATE_INFOPLIST_FILE: YES
+  CURRENT_PROJECT_VERSION: 1
+  MARKETING_VERSION: "0.1"
+targets:
+  AutomationBrowser:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    configFiles:
+      Debug: Defaults.xcconfig
+      Release: Defaults.xcconfig
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.automationbrowser.mobile
+      INFOPLIST_KEY_CFBundleDisplayName: Automations
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+      INFOPLIST_FILE: Info.plist
+      TARGETED_DEVICE_FAMILY: "1,2"
+  BrowserTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.automationbrowser.tests
+    dependencies:
+      - target: AutomationBrowser
+schemes:
+  AutomationBrowser:
+    build:
+      targets:
+        AutomationBrowser: all
+    test:
+      targets: [BrowserTests]

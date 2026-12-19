@@ -14,15 +14,19 @@ const seed = () => ({
   run: -1,
 });
 const s = seed();
-const positions = [0, 0, 0, 0];
+const positions = [0, 0, 0, 0, 0];
 const ui = {
   dialog: "",
   draft: null,
   returnPos: 0,
   lastFocus: null,
   mainSearch: "",
+  type: "",
+  typeQuery: "",
+  typeFreq: [],
+  typePos: 0,
   timeline: [],
-  details: [[], [], [], []],
+  details: [[], [], [], [], []],
 };
 const isMatch = (t, state = s) =>
   (!state.p || state.p === t.project) &&
@@ -83,7 +87,7 @@ rebuild();
 const filters = () => [...s.f, ...s.freq];
 function resetPositions() {
   positions.fill(0);
-  ui.details = [[], [], [], []];
+  ui.details = [[], [], [], [], []];
   ui.timeline = [];
 }
 export {

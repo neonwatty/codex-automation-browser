@@ -1,0 +1,3 @@
+AUTOMATION_HOST = example.invalid
+ACCESS_HOST = example.cloudflareaccess.com
+#include? "Host.local.xcconfig"
