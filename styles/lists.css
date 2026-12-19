@@ -1,0 +1,193 @@
+#cpx26 .cx .scroll,
+#cpx26 .cx .sheetBody {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 15px 14px;
+  scrollbar-width: thin;
+}
+
+#cpx26 .cx .box {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+#cpx26 .cx .row {
+  width: 100%;
+  padding: var(--space) 12px;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .row + .row {
+  border-top: 1px solid var(--edge);
+}
+
+#cpx26 .cx .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  align-items: start;
+}
+
+#cpx26 .cx .row > svg:last-child {
+  color: var(--mut);
+  width: 16px;
+}
+
+#cpx26 .cx .badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--t, var(--acc)) 12%, var(--paper));
+  color: var(--t, var(--acc));
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+#cpx26 .cx .badge svg {
+  width: 21px;
+  height: 21px;
+}
+
+#cpx26 .cx .n {
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--acc);
+  font-weight: 590;
+  text-align: right;
+  flex: none;
+}
+
+#cpx26 .cx .n small {
+  display: block;
+}
+
+#cpx26 .cx .section {
+  padding: 15px 3px 8px;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 570;
+  letter-spacing: -0.05px;
+}
+
+#cpx26 .cx .section button {
+  color: var(--acc);
+  min-height: 44px;
+  margin: -7px 0;
+  text-align: right;
+}
+
+#cpx26 .cx .search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 9px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  padding: 0 12px;
+  color: var(--mut);
+}
+
+#cpx26 .cx .search:focus-within {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+
+#cpx26 .cx input {
+  width: 100%;
+  min-height: 44px;
+  height: 2.75em;
+  color: var(--txt);
+  font-size: 16px;
+}
+
+#cpx26 .cx .switch {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--mut) 10%, var(--base));
+  margin-top: 9px;
+}
+
+#cpx26 .cx .switch button {
+  flex: 1;
+  text-align: center;
+  font-weight: 520;
+  font-size: 14px;
+  color: var(--txt);
+}
+
+#cpx26 .cx .switch button[aria-pressed="true"] {
+  color: var(--txt);
+  font-weight: 620;
+  background: var(--paper);
+  box-shadow: 0 1px 4px #0001;
+}
+
+#cpx26 .cx nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 7px 9px;
+  background: var(--paper);
+  border-top: 1px solid var(--edge);
+}
+
+#cpx26 .cx nav button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 550;
+  min-height: 56px;
+}
+
+#cpx26 .cx nav svg {
+  width: 22px;
+  height: 22px;
+}
+
+#cpx26 .cx nav button[aria-current="page"] {
+  background: var(--low);
+  color: var(--acc);
+  font-weight: 650;
+  border-radius: 17px;
+}
+
+#cpx26 .cx .intro {
+  padding: 16px 2px 8px;
+}
+
+#cpx26 .cx .hero {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#cpx26 .cx .hero .badge {
+  height: 46px;
+  width: 46px;
+}
+
+#cpx26 .cx .hero h2 {
+  font-size: 24px;
+}
+
+#cpx26 .cx .copy {
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--mut);
+  margin: 15px 2px;
+}

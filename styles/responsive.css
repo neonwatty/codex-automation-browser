@@ -1,0 +1,273 @@
+@container (max-width:365px) {
+  #cpx26 .cx .header {
+    padding-inline: 12px;
+  }
+
+  #cpx26 .cx .scroll,
+  #cpx26 .cx .sheetBody {
+    padding-inline: 10px;
+  }
+
+  #cpx26 .cx .row {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+
+  #cpx26 .cx .row > svg:last-child {
+    display: none;
+  }
+
+  #cpx26 .cx h2 {
+    font-size: 25px;
+  }
+
+  #cpx26 .cx .row .badge {
+    width: 32px;
+    height: 34px;
+  }
+
+  #cpx26 .cx .sheetHead h3 {
+    font-size: 16px;
+  }
+
+  #cpx26 .cx .week {
+    margin-inline: -10px;
+  }
+}
+
+@media (hover: hover) {
+  #cpx26 .cx button.row:hover {
+    background: var(--low);
+  }
+}
+
+#cpx26 .cx .spoken {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#cpx26 .cx .meta {
+  padding-top: max(16px, env(safe-area-inset-top, 0px));
+}
+
+#cpx26 .cx {
+  font-size: max(16px, 1rem);
+}
+
+#cpx26 .cx .row small,
+#cpx26 .cx .week small {
+  font-size: 0.8125em;
+}
+
+#cpx26 .cx .row .n small {
+  font-size: 1em;
+}
+
+#cpx26 .cx input {
+  font-size: max(16px, 1rem);
+}
+
+#cpx26 .cx .meta span:last-child {
+  text-align: right;
+}
+
+#cpx26 .cx .sheetHead .bar {
+  gap: 4px;
+}
+
+#cpx26 .cx .sheetHead h3 {
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .sheetBody {
+  padding-bottom: 20px;
+}
+
+#cpx26 .cx .scope,
+#cpx26 .cx .copy,
+#cpx26 .cx .sheetHead button {
+  font-size: 0.9375em;
+}
+
+#cpx26 .cx .chip,
+#cpx26 .cx .quiet,
+#cpx26 .cx .facts,
+#cpx26 .cx .switch button {
+  font-size: 0.875em;
+}
+
+#cpx26 .cx .header,
+#cpx26 .cx .meta,
+#cpx26 .cx nav,
+#cpx26 .cx .sheetHead,
+#cpx26 .cx .sheetFoot {
+  flex-shrink: 0;
+}
+
+@container (max-width:21rem) {
+  #cpx26 .cx .row {
+    flex-wrap: wrap;
+  }
+
+  #cpx26 .cx .row .stack {
+    flex: 1 1 55%;
+  }
+
+  #cpx26 .cx .n {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  #cpx26 .cx nav button {
+    overflow-wrap: anywhere;
+  }
+
+  #cpx26 .cx .sheetHead .bar {
+    flex-wrap: wrap;
+  }
+
+  #cpx26 .cx .sheetHead .bar h3 {
+    order: initial;
+    flex: 1 1 auto;
+  }
+
+  #cpx26 .cx .row .badge ~ .n {
+    margin-left: 39px;
+  }
+
+  #cpx26 .cx .row .n:empty {
+    display: none;
+  }
+
+  #cpx26 .cx .sheetHead .bar button {
+    min-width: 49px;
+  }
+
+  #cpx26 .cx .meta span:last-child {
+    font-size: 0.94em;
+  }
+}
+
+#cpx26 .cx nav,
+#cpx26 .cx .sheetFoot {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+#cpx26 .cx .sheetBody:last-child {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+#cpx26 .cx .section,
+#cpx26 .cx .meta,
+#cpx26 .cx .n,
+#cpx26 .cx nav button {
+  font-size: 0.8125em;
+}
+
+#cpx26 .cx .warn {
+  color: var(--orange1);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 550;
+}
+
+#cpx26 .cx .warn svg {
+  height: 14px;
+  width: 14px;
+}
+
+#cpx26 .cx .scroll,
+#cpx26 .cx .sheetBody {
+  min-height: 0;
+  scroll-padding-block: 10px;
+}
+
+#cpx26 .cx .week button {
+  min-width: 0;
+}
+
+#cpx26 .cx .week button:focus-visible,
+#cpx26 .cx .confirm:focus-visible {
+  outline: 3px double currentcolor;
+  outline-offset: -4px;
+}
+
+#cpx26 .cx .sheetBody .chip {
+  border-color: var(--mut);
+  position: relative;
+}
+
+#cpx26 .cx .sheetBody .chip[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: 1px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+
+#cpx26 .cx .sheetBody .chip[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  width: 8px;
+  height: 5px;
+  border: solid var(--paper);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+#cpx26 .cx .sheetBody .chip[aria-pressed="true"] {
+  font-weight: 400;
+  border-color: var(--acc);
+}
+
+#cpx26 .cx .header .choices {
+  max-height: 105px;
+  overflow: auto;
+  padding: 1px;
+}
+
+#cpx26 .cx .sheetHead .bar button,
+#cpx26 .cx .switch button {
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .sheetFoot button {
+  padding: 6px 12px;
+}
+
+#cpx26 .cx .detailtitle,
+#cpx26 .cx .copy,
+#cpx26 .cx .quiet {
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .header .bar small {
+  text-align: right;
+}
+
+@media (prefers-contrast: more) {
+  #cpx26 .cx {
+    --mut: var(--txt);
+    --edge: var(--txt);
+  }
+}
+
+@media (forced-colors: active) {
+  #cpx26 .cx button[aria-pressed="true"],
+  #cpx26 .cx button[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}

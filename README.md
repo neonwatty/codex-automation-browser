@@ -1,30 +1,46 @@
 # Codex Automation Browser
 
-A mobile-first, read-only prototype for exploring scheduled Codex work. It opens on a project directory and keeps the selected project and filters when switching between Tasks, Agenda and Results.
+Browse Codex automations by project, workflow, schedule and status. Projects opens first. Tasks, Agenda and Results keep the current scope. The [read-only MVP](docs/read-only-mvp.md) describes what the local reader can verify and what still needs testing before phone access.
 
-## Run the demo
+## Try the fictional demo
 
-Use Node.js 22 or later.
+Use Node 22.22.3 or a recent Node 24 release, npm and Git. Run these commands at the repository root.
 
 ```sh
 npm ci
-npm test
 npm start
 ```
 
-Open [the local preview](http://127.0.0.1:4318). Set the PORT environment variable to choose a different port.
+Open [the demo](http://127.0.0.1:4318). The demo uses fictional data and a fixed date in Phoenix. It works without Codex installed. Try Orchard → Filters → Dependabot to see a paused task, then clear the filter and open the latest result.
 
-## Try it
+## Read your own Codex automations
 
-- Open Orchard, choose Filters, then Dependabot. The matching automation is paused.
-- Open the task and switch to Agenda. Swipe the week strip or use the arrows. Return to Projects to find your place.
-- Try a filter, then pull down on the sheet header to cancel. The visible Cancel button works too.
-- Visit Results for run summaries. An empty log can mean no history was available.
+On the Mac running Codex, use the same install and run a separate local server.
 
-## Scope
+```sh
+npm run live
+```
 
-The demo contains fictional data, uses Phoenix time and treats December 19, 2026 as the snapshot date. Calendar repeats are illustrative estimates. Workflow tags describe what tasks do. They do not indicate a connected event source.
+Open [the private local view](http://127.0.0.1:4319). Each reload reads from `$CODEX_HOME`, defaulting to `~/.codex`. Check the read time in the header. Reloading resets the view to Projects. Stop the server with Control-C.
 
-The demo binds to loopback and loads its icons locally. It does not read Codex files, require an account, modify schedules or include a remote access service. Keep personal snapshots, run logs, access credentials and tunnel configuration outside this repository.
+**Keep live mode on a trusted computer.** The page includes automation names, folder names, schedules, run titles and available inbox summaries. These can contain sensitive text. Any local process able to reach the listener could read them. Live mode binds to IPv4 loopback and has no login or tunnel support. Never publish the served HTML or forward this port.
 
-The production data source, write-back behavior and MVP scope are still open design questions.
+The reader depends on the local Codex SQLite schema and Node's built-in SQLite module. Node may print an experimental warning. A missing or incompatible automation database returns an error. No replica, background job, credentials or write access to Codex are required.
+
+## Development
+
+```sh
+npm run format
+npm run check
+```
+
+| When                  | What runs                                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Install               | `npm ci` configures this checkout's Git hooks. Existing custom hooks are preserved.                                                 |
+| Pre-commit            | Staged whitespace, private filename and file size checks, then lint-staged runs ESLint, Stylelint and Prettier on applicable files. |
+| Pre-push              | `npm run check` runs full formatting, file guards, lint, tests and both Knip modes.                                                 |
+| Push and pull request | GitHub Actions runs a clean install and the same checks on Node 22 and 24 using synthetic data.                                     |
+
+Use `npm test` for SQLite fixtures, HTTP behavior and bundled UI interaction tests. Run `npm run lint`, `npm run knip` or `npm run knip:production` for individual checks. Warnings fail lint. Keep text files within 300 physical lines and JavaScript functions within 60, including whitespace and comments. Only the generated package lock is exempt from the text file limit.
+
+Keep private snapshots, local logs, access settings and real automation fixtures outside this repository. The filename guard cannot detect personal data pasted into source files. Review the staged diff before publishing.

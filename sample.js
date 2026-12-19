@@ -1,5 +1,7 @@
 // Entirely fictional tasks for the public demo.
 export const sample = {
+  today: "2026-12-19",
+  zone: "America/Phoenix",
   label: "Demo · Dec 19, 7:06 am MST",
   icons: {
     Orchard: ["sprout", "acc"],
@@ -105,45 +107,42 @@ export const sample = {
     const r =
       i === 0
         ? [
-            [
-              "2026-12-18 09:01",
-              "Two reports need review",
-              "Completed",
-              "",
-              "One crash and one display issue.",
-            ],
-            [
-              "2026-12-17 09:00",
-              "Issue queue clear",
-              "Completed",
-              "",
-              "No new reports.",
-            ],
+            {
+              time: "2026-12-18 09:01",
+              title: "Two reports need review",
+              status: "Completed",
+              summary: "One crash and one display issue.",
+            },
+            {
+              time: "2026-12-17 09:00",
+              title: "Issue queue clear",
+              status: "Completed",
+              summary: "No new reports.",
+            },
           ]
         : i === 3
           ? [
-              [
-                "2026-12-18 10:02",
-                "One new error",
-                "Completed",
-                "",
-                "A request timed out during sync.",
-              ],
+              {
+                time: "2026-12-18 10:02",
+                title: "One new error",
+                status: "Completed",
+                summary: "A request timed out during sync.",
+              },
             ]
           : [];
     return {
-      i,
-      p,
-      n,
-      c: [type],
-      f,
-      l: f === "Daily" ? "Daily · " + time : time || f,
-      s: u ? "Scheduled" : when,
-      k: "Standalone",
-      a: r[0]?.[0] || "",
-      b: u,
-      u,
-      r,
+      index: i,
+      project: p,
+      name: n,
+      workflows: [type],
+      frequency: f,
+      schedule: f === "Daily" ? "Daily · " + time : time || f,
+      status: u ? "Scheduled" : when,
+      mode: "Standalone",
+      lastRun: r[0]?.time || "",
+      nominalTarget: u,
+      nextRun: u,
+      runs: r,
       note,
       repo: p.toLowerCase(),
     };

@@ -1,0 +1,268 @@
+#cpx26 .cx .pane.reading .meta {
+  display: none;
+}
+
+#cpx26 .cx .reading .header {
+  padding-block: 10px 6px;
+  border-bottom: none;
+}
+
+#cpx26 .cx .reading .scroll {
+  padding: 0 19px 16px;
+}
+
+#cpx26 .cx .state {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  background: var(--low);
+  color: var(--acc);
+  font-size: 0.8125em;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+
+#cpx26 .cx .state svg,
+#cpx26 .cx .cap svg {
+  height: 16px;
+  width: 16px;
+}
+
+#cpx26 .cx .state.paused {
+  background: var(--edge);
+  color: var(--txt);
+}
+
+#cpx26 .cx .state.unknown {
+  color: var(--orange1);
+  background: color-mix(in srgb, var(--orange1) 11%, var(--paper));
+}
+
+#cpx26 .cx .story {
+  margin: 5px 1px 18px;
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .story h2 {
+  font-size: 1.65em;
+  font-weight: 680;
+  letter-spacing: -0.85px;
+  line-height: 1.17;
+}
+
+#cpx26 .cx .story p {
+  color: var(--mut);
+  font-size: 0.96em;
+  line-height: 1.42;
+  margin-top: 8px;
+}
+
+#cpx26 .cx .story small {
+  display: block;
+  margin-bottom: 6px;
+}
+
+#cpx26 .cx .groupBlock {
+  margin-top: 18px;
+}
+
+#cpx26 .cx .info,
+#cpx26 .cx .linkrow {
+  padding: 12px 14px;
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95em;
+  width: 100%;
+  border-radius: 0;
+}
+
+#cpx26 .cx .info {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+
+#cpx26 .cx .info span {
+  color: var(--mut);
+}
+
+#cpx26 .cx .info b {
+  font-weight: 550;
+  text-align: right;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+#cpx26 .cx .linkrow > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .linkrow > small {
+  font-size: 0.92em;
+}
+
+#cpx26 .cx .info + .info,
+#cpx26 .cx .linkrow + .linkrow {
+  border-top: 1px solid var(--edge);
+}
+
+#cpx26 .cx .linkrow > svg:first-child,
+#cpx26 .cx .cap {
+  color: var(--acc);
+}
+
+#cpx26 .cx .linkrow > svg:last-child,
+#cpx26 .cx .highlight > svg {
+  color: var(--mut);
+  width: 16px;
+}
+
+#cpx26 .cx .highlight {
+  padding: 15px 14px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  background: var(--low);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .highlight .stack {
+  gap: 7px;
+}
+
+#cpx26 .cx .highlight b {
+  font-size: 1.07em;
+  line-height: 1.28;
+  letter-spacing: -0.3px;
+}
+
+#cpx26 .cx .highlight small {
+  color: var(--acc);
+  font-size: 0.875em;
+}
+
+#cpx26 .cx .cap {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 0.84em;
+  font-weight: 600;
+}
+
+#cpx26 .cx .minor {
+  color: var(--mut);
+  font-size: 0.82em;
+  line-height: 1.4;
+  margin: 11px 2px;
+}
+
+#cpx26 .cx .prose {
+  font-size: 1em;
+  padding: 16px;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .single {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 14px;
+  background: var(--paper);
+  border-radius: 17px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#cpx26 .cx .single .stack {
+  gap: 5px;
+}
+
+#cpx26 .cx .single .stack small {
+  font-size: 0.88em;
+}
+
+#cpx26 .cx .single > svg {
+  color: var(--mut);
+  width: 16px;
+}
+
+#cpx26 .cx .box .single {
+  border-radius: 0;
+}
+
+#cpx26 .cx .box .single + .single {
+  border-top: 1px solid var(--edge);
+}
+
+#cpx26 .cx .reading .scope {
+  flex: 1;
+}
+
+#cpx26 .cx .reading .state {
+  flex: none;
+}
+
+#cpx26 .cx .reading .bar {
+  flex-wrap: wrap;
+}
+
+#cpx26 .cx .linkrow.notice,
+#cpx26 .cx .linkrow.notice > svg:first-child {
+  color: var(--orange1);
+}
+
+#cpx26 .cx .story .proTitle {
+  margin-top: 14px;
+}
+
+#cpx26 .cx .reading .section {
+  padding-top: 18px;
+}
+
+@media (hover: hover) {
+  #cpx26 .cx .linkrow:hover,
+  #cpx26 .cx .single:hover {
+    background: var(--low);
+  }
+
+  #cpx26 .cx .highlight:hover {
+    filter: brightness(0.96);
+  }
+}
+
+@container (max-width:370px) {
+  #cpx26 .cx .reading .scroll {
+    padding: 0 12px 12px;
+  }
+
+  #cpx26 .cx .story h2 {
+    font-size: 1.45em;
+  }
+
+  #cpx26 .cx .groupBlock {
+    margin-top: 13px;
+  }
+
+  #cpx26 .cx .info,
+  #cpx26 .cx .linkrow {
+    padding: 10px 12px;
+    min-height: 46px;
+  }
+
+  #cpx26 .cx .highlight {
+    padding: 13px;
+  }
+
+  #cpx26 .cx .story {
+    margin-bottom: 14px;
+  }
+}
