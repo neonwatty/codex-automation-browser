@@ -13,3 +13,9 @@ snapshots/
 *.json
 !package.json
 !package-lock.json
+
+coverage/
+dist/
+*.db-*
+*.jsonl
+*.sqlite-*

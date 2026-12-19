@@ -1,0 +1,119 @@
+html,
+body {
+  margin: 0;
+  color-scheme: light dark;
+  background: light-dark(#e6ebe8, #101414);
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+}
+
+#cpx26 {
+  padding: 0;
+  position: relative;
+  top: var(--offset, 0);
+  text-size-adjust: 100%;
+  height: var(--available, 100dvh);
+  box-sizing: border-box;
+  padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
+}
+
+#cpx26 .cx {
+  height: 100%;
+  border-radius: 0;
+  border: none;
+  max-width: 640px;
+  box-sizing: border-box;
+}
+
+#cpx26 .cx .pane {
+  height: 100%;
+}
+
+#cpx26 .cx button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#cpx26 .cx input {
+  appearance: none;
+  border-radius: 0;
+}
+
+#cpx26 .cx .sheet {
+  max-height: calc(100% - max(12px, env(safe-area-inset-top)));
+}
+
+#cpx26 .cx .sheetBody,
+#cpx26 .cx .scroll {
+  overscroll-behavior-y: contain;
+}
+
+#cpx26 .cx .meta {
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+}
+
+#cpx26 .cx .sheetFoot,
+#cpx26 .cx nav {
+  padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px));
+}
+
+#cpx26.typing .cx .meta,
+#cpx26.typing .cx nav,
+#cpx26.typing .cx .header h2,
+#cpx26.typing .cx .header .choices {
+  display: none;
+}
+
+#cpx26.typing .cx .header {
+  padding-top: max(6px, env(safe-area-inset-top));
+}
+
+@media (width >= 700px) and (height >= 660px) {
+  #cpx26 {
+    padding-block: 20px;
+  }
+
+  #cpx26 .cx {
+    border-radius: 26px;
+    max-height: 950px;
+    border: 1px solid var(--edge);
+  }
+}
+
+@media (height <= 550px) {
+  #cpx26 .cx .meta {
+    display: none;
+  }
+
+  #cpx26 .cx .header {
+    max-height: 32%;
+    overflow: auto;
+    padding-block: 2px;
+  }
+
+  #cpx26 .cx nav button {
+    min-height: 44px;
+    flex-direction: row;
+  }
+
+  #cpx26 .cx .sheetHead {
+    padding-bottom: 0;
+  }
+
+  #cpx26 .cx .sheetFoot {
+    padding-top: 4px;
+  }
+}
+
+#cpx26 .cx .reading .header {
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+}
+
+@media (height <= 550px) {
+  #cpx26 .cx .reading .header {
+    padding-top: max(2px, env(safe-area-inset-top, 0px));
+  }
+}
