@@ -17,27 +17,49 @@ struct Directory: View {
             }
           }
         } header: {
-          Text(
-            "\(inventory.tasks.count) automations · \(groups.count) \(byType ? "types" : "projects")"
-          )
+          VStack(alignment: .leading, spacing: 3) {
+            Text(
+              "\(inventory.tasks.count) automations · \(groups.count) \(byType ? "types" : "projects")"
+            )
+            if let message = store.message {
+              Text(message).foregroundStyle(.primary)
+            } else if store.loading {
+              Text("Refreshing…")
+            } else if let time = store.updatedAt {
+              Text("Updated \(time, format: .dateTime.hour().minute().second())")
+            }
+          }
+          .accessibilityElement(children: .combine)
+          .accessibilityIdentifier("inventory.status")
         } footer: {
-          Text(store.message ?? inventory.label)
+          Text(inventory.label)
         }
       }
       .navigationTitle(byType ? "Types" : "Projects")
       .navigationDestination(for: String.self) { name in
         AutomationList(title: name, tasks: groups[name] ?? [], byType: byType)
       }
-      .searchable(text: $query, prompt: byType ? "Find a type" : "Find a project")
       .refreshable { await store.load() }
+      .searchable(
+        text: $query, placement: .navigationBarDrawer(displayMode: .always),
+        prompt: byType ? "Find a type" : "Find a project"
+      )
       .toolbar {
-        if store.local {
-          Text("Local").foregroundStyle(.secondary)
-        } else {
-          Button(
-            "Disconnect", systemImage: "rectangle.portrait.and.arrow.right", action: store.signOut
-          )
+        ToolbarItem(placement: .topBarLeading) {
+          Button("Refresh", systemImage: "arrow.clockwise") {
+            Task { await store.load() }
+          }
           .disabled(store.loading)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+          if store.local {
+            Text("Local").foregroundStyle(.secondary)
+          } else {
+            Button(
+              "Disconnect", systemImage: "rectangle.portrait.and.arrow.right", action: store.signOut
+            )
+            .disabled(store.loading)
+          }
         }
       }
     }
@@ -46,9 +68,10 @@ struct Directory: View {
   private func names(_ groups: [String: [Automation]]) -> [String] {
     groups.keys.filter { query.isEmpty || $0.localizedStandardContains(query) }
       .sorted { lhs, rhs in
-        let a = groups[lhs]?.count(where: { !$0.nextRun.isEmpty }) ?? 0
-        let b = groups[rhs]?.count(where: { !$0.nextRun.isEmpty }) ?? 0
-        return a == b ? lhs.localizedStandardCompare(rhs) == .orderedAscending : a > b
+        let leftCount = groups[lhs]?.count(where: { !$0.nextRun.isEmpty }) ?? 0
+        let rightCount = groups[rhs]?.count(where: { !$0.nextRun.isEmpty }) ?? 0
+        if leftCount == rightCount { return lhs.localizedStandardCompare(rhs) == .orderedAscending }
+        return leftCount > rightCount
       }
   }
 }

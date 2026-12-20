@@ -40,13 +40,30 @@ npm run format
 npm run check
 ```
 
-| When                  | What runs                                                                                                                           |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Install               | `npm ci` configures this checkout's Git hooks. Existing custom hooks are preserved.                                                 |
-| Pre-commit            | Staged whitespace, private filename and file size checks, then lint-staged runs ESLint, Stylelint and Prettier on applicable files. |
-| Pre-push              | `npm run check` runs full formatting, file guards, lint, tests and both Knip modes.                                                 |
-| Push and pull request | GitHub Actions runs a clean install and the same checks on Node 22 and 24 using synthetic data.                                     |
+| When                  | What runs                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install               | `npm ci` configures the native hooks under `.githooks` and preserves custom hooks.                                                          |
+| Pre-commit            | Staged whitespace, private filenames, file sizes, ESLint, Stylelint, Prettier and strict Swift formatting and linting for applicable files. |
+| Pre-push              | `npm run check` runs web checks including both Knip modes. On macOS the hook then runs `npm run check:swift`.                               |
+| Push and pull request | GitHub Actions runs the web checks on Node 22 and 24 and the native checks on macOS.                                                        |
 
 Use `npm test` for SQLite fixtures, HTTP behavior and bundled UI interaction tests. Run `npm run lint`, `npm run knip` or `npm run knip:production` for individual checks. Warnings fail lint. Keep text files within 300 physical lines and JavaScript functions within 60, including whitespace and comments. Only the generated package lock is exempt from the text file limit.
 
 Keep private snapshots, local logs, access settings and real automation fixtures outside this repository. The filename guard cannot detect personal data pasted into source files. Review the staged diff before publishing.
+
+### Swift checks
+
+On macOS select full Xcode with an iPhone simulator running iOS 26 or newer. Install Python 3, XcodeGen and SwiftLint. From the repo root run
+
+```sh
+brew install xcodegen swiftlint
+npm run check:swift
+```
+
+Pre-commit uses lint-staged to check the staged Swift content, preserving unstaged edits. Run `xcrun swift-format format -i <path>` to fix formatting and review the diff before staging. SwiftLint treats warnings as errors, checks unused parameters and limits function bodies to 60 lines of code, excluding blank lines and comments. The repository guard limits each file to 300 physical lines, including comments.
+
+The full native check lints all repository Swift files, type-checks the iOS app and checks for unused declarations and imports. It rehearses an unsigned archive and runs unit and UI tests on a temporary simulator using fixture hosts. It removes that simulator afterward. On other platforms the pre-push hook leaves native checks to CI. Swift commits require the Mac tools.
+
+Run `python3 scripts/test-swift-checks.py` to exercise the hook and dead-code checks in a disposable repository.
+
+The analyzer targets the Debug app module. Tests run under Xcode and are excluded from reference analysis because test discovery happens at runtime. When adding a Swift package or changing the deployment target, update `scripts/check-swift.py` alongside `ios/project.yml`. See the [Bonsai roadmap](docs/roadmap.md) for the companion integration plan.

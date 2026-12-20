@@ -1,0 +1,75 @@
+"""Exercise the native Git hook in a disposable repository, including partial staging."""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(*args, failure=None):
+    result = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if failure is None and result.returncode == 0:
+        return
+    if failure and result.returncode != 0 and failure in result.stdout:
+        return
+    sys.exit(f"Unexpected result for {args}, expected {failure or 'success'}\n{result.stdout}")
+
+
+def setup():
+    run("git", "init", "-q")
+    run("git", "config", "core.hooksPath", ".githooks")
+    run("git", "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+        "commit", "--allow-empty", "--no-gpg-sign", "-qm", "Initial fixture")
+    Path("scripts").mkdir()
+    Path("ios/Sources").mkdir(parents=True)
+    Path("node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
+    for name in ["package.json", ".swiftlint.yml", "scripts/check-swift.py", "scripts/guard.js"]:
+        shutil.copy2(ROOT / name, name)
+    shutil.copytree(ROOT / ".githooks", ".githooks")
+    Path(".gitignore").write_text("node_modules/\n")
+
+
+def sample(body, total):
+    return "func example() {\n" + "  print(1)\n" * body + "}\n" + "// filler\n" * (total - body - 2)
+
+
+def check_staged(file, staged, working, failure=None):
+    file.write_text(staged)
+    run("git", "add", file)
+    file.write_text(working)
+    run("git", "hook", "run", "pre-commit", failure=failure)
+    if file.read_text() != working or subprocess.check_output(
+        ["git", "show", ":" + str(file)], text=True
+    ) != staged:
+        sys.exit("The hook changed the staged or unstaged content.")
+
+
+def main():
+    # Hooks can export paths to the calling repository. Keep the fixture isolated.
+    local_vars = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True)
+    for name in local_vars.splitlines():
+        os.environ.pop(name, None)
+    with tempfile.TemporaryDirectory(prefix="bonsai-hook-") as folder:
+        os.chdir(folder)
+        try:
+            setup()
+            file = Path("ios/Sources/Example.swift")
+            bad = "func broken(  ){}\n"
+            good = "func valid() {}\n"
+            check_staged(file, sample(60, 300), bad)
+            check_staged(file, sample(61, 300), good, "function_body_length")
+            check_staged(file, sample(60, 301), good, "limit is 300")
+            check_staged(file, bad, good, "[Spacing]")
+            file.write_text("func uncalledExample() {}\n")
+            run(sys.executable, "scripts/check-swift.py", failure="unused_declaration")
+        finally:
+            os.chdir(ROOT)
+    print("Swift hook and unused declaration fixtures passed.")
+
+
+if __name__ == "__main__":
+    main()

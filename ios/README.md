@@ -1,6 +1,12 @@
-# SwiftUI connectivity prototype
+# Bonsai for iOS
 
-Projects and Types are two native directories backed by the same read-only inventory. Tap through to schedules, statuses and run metadata. Pull down on a directory to fetch the latest inventory. The app keeps the inventory and OAuth access token in memory. Disconnect clears both. A public client identifier is the only OAuth value saved to preferences.
+Projects and Types are two native directories backed by the same read-only inventory. Tap through to schedules, statuses and run metadata. The app keeps the inventory and OAuth access token in memory. Disconnect clears both. A public client identifier is the only OAuth value saved to preferences.
+
+## Refresh the inventory
+
+Pull down from the top of Projects or Types until the spinner appears, then release. You can also tap Refresh in the top left from anywhere in either directory. Both controls request the same inventory and preserve your tab and search. Only one request runs at a time.
+
+The **Updated** time shows when the device last received and decoded a response. The **Read** time at the bottom comes from the Mac and has minute precision in the displayed time zone. Two successful refreshes in the same minute can have identical footers. A temporary failure keeps the last inventory and shows an error above the list. Retry with either control. If Access rejects the session, the app clears the inventory and asks you to sign in again.
 
 ## Run in the simulator
 
@@ -26,12 +32,18 @@ ACCESS_HOST = example.cloudflareaccess.com
 
 The generated app bundle contains those hostnames. Never put credentials in the build settings. Select your signing team and a unique bundle identifier before installing on a device. This prototype requires sign-in again after an access token expires or the process exits. A production version would need a separate decision about longer-lived grants and Keychain persistence.
 
+## Internal TestFlight
+
+Follow the [distribution checklist](TESTFLIGHT.md) for the unsigned release check, signing and the owner-only beta. The public checkout uses placeholder hosts.
+
 ## Checks
 
 ```sh
-xcrun swift-format lint --strict Sources/*.swift Tests/*.swift
+xcrun swift-format lint --strict Sources/*.swift Tests/*.swift UITests/*.swift
 xcodegen generate
 xcodebuild test -scheme AutomationBrowser -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest'
 ```
 
-Tests exercise callback validation, the authorization and data request sequence with synthetic responses, and grouping. Verify an actual owner sign-in and authenticated refresh separately before relying on the remote client.
+Unit tests cover callback validation, repeated authenticated reads, retry, access expiry and grouping. The UI test uses a changing in-memory fixture in the Debug simulator to check both controls on both tabs. It needs no local server, credentials or private data.
+
+For an owner check, launch without simulator arguments and sign in. Confirm the Disconnect button is present. Pull and then tap Refresh on each tab. Check that Updated advances after each response and that Read advances across a minute boundary. Compare the inventory count with the Mac reader. Keep live test results and screenshots out of source control.

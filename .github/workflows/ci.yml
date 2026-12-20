@@ -27,19 +27,23 @@ jobs:
       - run: npm run check
 
   ios:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: ios
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-      - run: xcodegen generate
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
       - run: |
-          xcodebuild test -quiet -project AutomationBrowser.xcodeproj \
-            -scheme AutomationBrowser -parallel-testing-enabled NO \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest'
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          command -v xcodegen || brew install xcodegen
+          command -v swiftlint || brew install swiftlint
+          swiftlint version
+          xcodegen --version
+          xcodebuild -version
+      - run: python3 scripts/test-swift-checks.py
+      - run: npm run check:swift

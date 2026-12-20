@@ -1,4 +1,3 @@
-import AuthenticationServices
 import SwiftUI
 
 @main
@@ -25,8 +24,8 @@ struct BrowserApp: App {
       .environment(store)
       .task {
         #if DEBUG && targetEnvironment(simulator)
-          if ProcessInfo.processInfo.arguments.contains("--local") {
-            store.local = true
+          if let read = SimulatorSource.reader(arguments: ProcessInfo.processInfo.arguments) {
+            store.simulatorRead = read
             await store.load()
           }
         #endif

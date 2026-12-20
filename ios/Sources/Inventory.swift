@@ -1,5 +1,3 @@
-import Foundation
-
 struct Inventory: Decodable {
   let tasks: [Automation]
   let label: String

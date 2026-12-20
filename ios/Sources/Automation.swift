@@ -1,5 +1,3 @@
-import Foundation
-
 struct Automation: Decodable, Identifiable, Hashable {
   let key: String
   let name: String
