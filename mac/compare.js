@@ -7,7 +7,7 @@ import {
   readSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { readLocal } from "../reader/local.js";
 
@@ -52,6 +52,8 @@ export function compare(env, readNode = readLocal, release = false) {
   const zone =
     env.BONSAI_ZONE ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const home = env.CODEX_HOME || join(homedir(), ".codex");
+  if (env.BONSAI_LABELS !== undefined && !isAbsolute(env.BONSAI_LABELS))
+    throw new Error("Invalid labels path");
   const labelsText = () =>
     env.BONSAI_LABELS ? readFileSync(env.BONSAI_LABELS, "utf8") : "{}";
   const original = labelsText();

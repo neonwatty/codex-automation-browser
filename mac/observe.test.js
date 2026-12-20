@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
-import test from "node:test";
+import test, { before } from "node:test";
 import { readLocal } from "../reader/local.js";
 import { fixture } from "./fixtures.js";
 import { observe } from "./observe.js";
+
+before(() => execFileSync("sh", ["mac/release.sh"], { stdio: "inherit" }));
 
 function advance(file) {
   const db = new DatabaseSync(file);
@@ -76,18 +78,16 @@ test("stop on divergence or unavailable input and withhold details", async (t) =
     mismatches: 1,
     changed: false,
   });
-  const failure = await observe(
-    { ...env, BONSAI_LABELS: "/nonexistent-bonsai-test" },
-    3,
-    () => {},
-  );
-  assert.deepEqual(failure, {
-    matched: 0,
-    discarded: 0,
-    unavailable: 1,
-    mismatches: 0,
-    changed: false,
-  });
+  for (const path of ["", "relative", "/nonexistent-bonsai-test"]) {
+    const failure = await observe({ ...env, BONSAI_LABELS: path }, 3, () => {});
+    assert.deepEqual(failure, {
+      matched: 0,
+      discarded: 0,
+      unavailable: 1,
+      mismatches: 0,
+      changed: false,
+    });
+  }
 });
 
 test("CLI refuses implicit home and CI, and unchanged data cannot pass", (t) => {
