@@ -78,6 +78,8 @@ The macOS pre-push hook and CI run both web Knip modes and two strict Swift scan
 
 Each scan combines fresh iOS indexes with separate SwiftPM Debug and Release indexes, verifies coverage of the expected Swift files and fails on findings. The Mac Release scan uses the native SwiftPM engine because Xcode 27’s default engine omitted the Release index in local testing. Review each finding, including possible runtime entry points, before deleting code. Avoid blanket exclusions and baselines. SwiftLint also checks unused imports and declarations in the Debug app. The full check rehearses the unsigned archive and runs tests on a temporary simulator with fixture hosts. On other platforms the pre-push hook leaves native checks to macOS CI.
 
-Run `python3 scripts/test-swift-checks.py` to exercise partial staging, private files, syntax errors, line limits, unused declarations and a test-only reference in a disposable project. Run `git hook run pre-push` to exercise the local gate without pushing.
+Periphery reads the platform-independent BonsaiKit declarations once from the iOS build and combines them with SwiftPM consumer references. Duplicate declarations and missing source coverage fail the scan. Revisit the index selection before adding platform-specific declarations to BonsaiKit.
+
+Run `python3 scripts/test-swift-checks.py` to exercise partial staging, private files, syntax errors, line limits, unused declarations and test-only references in iOS, Mac and shared targets in a disposable project. Run `git hook run pre-push` to exercise the local gate without pushing.
 
 The [BonsaiKit package](Shared) owns the native inventory, grouping, search, sorting and counts. Run `swift test --package-path Shared` for the standalone package suite. Run `npm run check:mac` for the Mac build, service tests and synthetic Node parity checks. See the [Bonsai roadmap](docs/roadmap.md) and the [autonomous-work skill](.agents/skills/autonomous-work/SKILL.md).

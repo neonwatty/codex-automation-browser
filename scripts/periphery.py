@@ -26,7 +26,23 @@ def mac_index(mac, production):
     store = scratch / ("release" if production else "debug") / "index/store"
     if not store.is_dir():
         sys.exit("SwiftPM did not emit a Mac index store.")
-    return str(store.resolve())
+    return store.resolve()
+
+
+def consumer_index(store, destination, shared):
+    # Xcode already indexes BonsaiKit. Present the SwiftPM consumer units without
+    # duplicate declarations, leaving SwiftPM's incremental build cache intact.
+    # Swift Build names units File.o-HASH and native SwiftPM uses File.swift.o-HASH.
+    omit = {name for source in (shared / "Sources").rglob("*.swift")
+            for name in [source.stem, source.name]}
+    for units in store.glob("v*/units"):
+        output = destination / units.parent.name
+        (output / "units").mkdir(parents=True)
+        (output / "records").symlink_to(units.parent / "records", target_is_directory=True)
+        for unit in units.iterdir():
+            if unit.name.partition(".o-")[0] not in omit:
+                (output / "units" / unit.name).symlink_to(unit)
+    return str(destination)
 
 
 def scan(ios, production):
@@ -52,12 +68,14 @@ def scan(ios, production):
             "AUTOMATION_HOST=example.invalid", "ACCESS_HOST=example.cloudflareaccess.com",
             "SWIFT_TREAT_WARNINGS_AS_ERRORS=YES",
         ], cwd=ios, check=True)
-        stores = [str(Path(temp) / "Index.noindex/DataStore"), mac_index(mac, production)]
+        stores = [str(Path(temp) / "Index.noindex/DataStore"),
+                  consumer_index(mac_index(mac, production), Path(temp) / "mac-index", shared)]
         if not production:
             scratch = Path(temp) / "swiftpm"
             subprocess.run(["swift", "test", "--package-path", shared, "--scratch-path", scratch,
                             "--enable-index-store", "-Xswiftc", "-warnings-as-errors"], check=True)
-            stores.append(str((scratch / "debug/index/store").resolve()))
+            stores.append(consumer_index((scratch / "debug/index/store").resolve(),
+                                         Path(temp) / "test-index", shared))
         config = Path(temp) / "index.json"
         config.write_text(json.dumps(dict(indexstores=stores, plists=[str(ios / "Info.plist")],
                                           xibs=[], xcdatamodels=[], xcmappingmodels=[],
@@ -74,6 +92,8 @@ def scan(ios, production):
     # A green exit alone does not prove that the expected files were indexed.
     indexed = {Path(p).resolve() for p in re.findall(
         r"^\[index:swift:phase:one\] (.+?\.swift) \(", result.stdout, re.MULTILINE)}
+    if "Declaration conflict detected" in result.stdout:
+        sys.exit(f"Conflicting declarations in the {mode} index.")
     if result.returncode:
         print("\n".join(line for line in result.stdout.splitlines() if not line.startswith("[")))
         sys.exit(f"Periphery {mode} failed ({result.returncode}).")

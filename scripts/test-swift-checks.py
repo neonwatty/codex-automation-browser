@@ -66,8 +66,10 @@ let package = Package(name: "Fixture", platforms: [.macOS(.v14)], dependencies: 
   ])
 """)
     Path("mac/Sources/Shadow/main.swift").write_text("import BonsaiKit\nprint(macValue())\n")
+    Path("mac/Sources/Shadow/MacHelper.swift").write_text("func macTestOnlyValue() -> Int { 3 }\n")
     Path("mac/Tests/BonsaiServiceTests/Fixture.swift").write_text(
-        "import Testing\n@Test func fixture() {}\n")
+        "import Testing\n@testable import Shadow\n"
+        "@Test func fixture() { #expect(macTestOnlyValue() == 3) }\n")
     Path("Shared/Sources/BonsaiKit/Consumer.swift").write_text(
         "public func macValue() -> Int { 1 }\npublic func phoneValue() -> Int { 2 }\n")
     (ios / "Sources/App.swift").write_text(
@@ -92,9 +94,9 @@ let package = Package(name: "Fixture", platforms: [.macOS(.v14)], dependencies: 
     run(sys.executable, script, "debug")
     result = subprocess.run([sys.executable, script, "production"], text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if "macValue()" in result.stdout or "phoneValue()" in result.stdout:
+    if any(f"Unused function '{name}()'" in result.stdout for name in ["macValue", "phoneValue"]):
         sys.exit(f"Release scan lost a production consumer\n{result.stdout}")
-    for name in ["testOnlyValue", "packageTestOnlyValue"]:
+    for name in ["testOnlyValue", "packageTestOnlyValue", "macTestOnlyValue"]:
         if result.returncode == 0 or f"Unused function '{name}()'" not in result.stdout:
             sys.exit(f"Release scan missed {name}\n{result.stdout}")
 
