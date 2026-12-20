@@ -74,7 +74,11 @@ export async function serve(t, env, mode = "serve", launcher) {
   const port = Number(
     String(line).match(/^Listening on 127\.0\.0\.1:(\d+)/)[1],
   );
-  const get = (path, headers = {}, method = "GET") =>
+  return Object.assign(loopback(port), { child, port });
+}
+
+export function loopback(port) {
+  return (path, headers = {}, method = "GET") =>
     new Promise((resolve, reject) => {
       const req = request(
         { hostname: "127.0.0.1", port, path, headers, method, agent: false },
@@ -91,16 +95,18 @@ export async function serve(t, env, mode = "serve", launcher) {
       req.setTimeout(5000, () => req.destroy(new Error("timeout")));
       req.end();
     });
-  return Object.assign(get, { child, port });
 }
 
-export function syntheticPolicy(home, kid = "test") {
+export function syntheticPolicy(
+  home,
+  kid = "test",
+  host = "inventory.example.invalid",
+) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
   });
   const file = join(home, "policy");
-  const host = "inventory.example.invalid",
-    issuer = "https://example.cloudflareaccess.com";
+  const issuer = "https://example.cloudflareaccess.com";
   const owner = "owner@example.invalid";
   const publicKeys = {
     [kid]: publicKey
