@@ -1,4 +1,7 @@
 name: AutomationBrowser
+packages:
+  BonsaiKit:
+    path: ../Shared
 options:
   deploymentTarget:
     iOS: "26.0"
@@ -13,6 +16,8 @@ targets:
     type: application
     platform: iOS
     sources: [Sources, Assets.xcassets, PrivacyInfo.xcprivacy]
+    dependencies:
+      - package: BonsaiKit
     configFiles:
       Debug: Defaults.xcconfig
       Release: Defaults.xcconfig

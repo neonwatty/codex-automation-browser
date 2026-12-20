@@ -69,11 +69,11 @@ The setup command verifies the SHA-256 digest of the [Periphery 3.8.0 release](h
 
 The macOS pre-push hook and CI run both web Knip modes and two strict Swift scans. To investigate a failure, run the corresponding command.
 
-- `npm run periphery` builds the Debug simulator app with unit and UI tests. It catches unused declarations across all three targets.
-- `npm run periphery:production` builds the unsigned Release app for iOS devices with tests excluded. A reference from a test or a Debug-only branch cannot keep a production declaration alive.
+- `npm run periphery` builds the Debug simulator app with unit and UI tests. It runs the shared package tests and checks the combined app, package and test indexes.
+- `npm run periphery:production` builds the unsigned Release app and its shared dependency for iOS devices with tests excluded. A reference from a test or a Debug-only branch cannot keep a production declaration alive.
 
 Each scan uses a fresh index, checks coverage of the expected Swift files and fails on findings. Review each finding, including possible runtime entry points, before deleting code. Avoid blanket exclusions and baselines. SwiftLint also checks unused imports and declarations in the Debug app. The full check rehearses the unsigned archive and runs tests on a temporary simulator with fixture hosts. On other platforms the pre-push hook leaves native checks to macOS CI.
 
 Run `python3 scripts/test-swift-checks.py` to exercise partial staging, private files, syntax errors, line limits, unused declarations and a test-only reference in a disposable project. Run `git hook run pre-push` to exercise the local gate without pushing.
 
-When integrating the companion, extend the Xcode and package scans to cover the shared module and its consumers together. See the [Bonsai roadmap](docs/roadmap.md) and the [autonomous-work skill](.agents/skills/autonomous-work/SKILL.md).
+The [BonsaiKit package](Shared) owns the native inventory, grouping, search, sorting and counts. Run `swift test --package-path Shared` for the standalone package suite. Keep both consumers in the combined scans when integrating the Mac companion. See the [Bonsai roadmap](docs/roadmap.md) and the [autonomous-work skill](.agents/skills/autonomous-work/SKILL.md).

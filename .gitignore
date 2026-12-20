@@ -36,3 +36,6 @@ DerivedData/
 
 # Versioned local development tools
 /.tools/
+
+.build/
+.swiftpm/

@@ -28,17 +28,23 @@ def lint(files):
 
 def analyze(files, scratch):
     # SourceKit needs driver arguments, not Xcode's embedded Swift frontend log.
-    # Mirror the single application module in ios/project.yml. Tests use macros
-    # and are discovered at runtime, so they only participate in ordinary lint.
+    # Compile the shared module first so SourceKit can resolve imports in the app.
     app = [str(p.resolve()) for p in files if Path("ios/Sources") in p.parents]
     if not app:
         sys.exit("Cannot check unused declarations without iOS application sources.")
     sdk = output("xcrun", "--sdk", "iphonesimulator", "--show-sdk-path")
-    args = [
-        "-module-name", "AutomationBrowser", "-sdk", sdk,
+    common = [
+        "-sdk", sdk,
         "-target", platform.machine() + "-apple-ios26.0-simulator",
-        "-swift-version", "6", "-DDEBUG", "-parse-as-library", *app,
+        "-swift-version", "6", "-DDEBUG", "-parse-as-library",
     ]
+    shared = [str(p.resolve()) for p in files if Path("Shared/Sources") in p.parents]
+    if shared:
+        subprocess.run([
+            "xcrun", "swiftc", "-module-name", "BonsaiKit", *common, "-warnings-as-errors",
+            "-emit-module", "-emit-module-path", scratch / "BonsaiKit.swiftmodule", *shared,
+        ], check=True)
+    args = ["-module-name", "AutomationBrowser", *common, "-I", str(scratch), *app]
     subprocess.run(["xcrun", "swiftc", "-typecheck", "-warnings-as-errors", *args], check=True)
     commands = scratch / "compile_commands.json"
     commands.write_text(json.dumps([

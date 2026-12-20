@@ -19,13 +19,4 @@ struct BrowserTests {
       }
     }
   }
-
-  @Test func groupsByTypeAndProject() {
-    let item = Automation(
-      key: "1", name: "Check", project: "Orchard", workflows: ["PR", "CI"],
-      nextRun: "", schedule: "Weekly", status: "Paused", runs: [])
-    let model = Inventory(tasks: [item], label: "Sample")
-    #expect(model.groups(byType: true).count == 2)
-    #expect(model.groups(byType: false)["Orchard"] == [item])
-  }
 }

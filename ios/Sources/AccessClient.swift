@@ -1,4 +1,5 @@
 import AuthenticationServices
+import BonsaiKit
 import CryptoKit
 import Foundation
 // WebAuthenticationSession requires both SwiftUI and AuthenticationServices.

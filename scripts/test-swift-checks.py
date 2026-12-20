@@ -52,6 +52,9 @@ def check_staged(file, staged, working, failure=None):
 def check_periphery():
     # Only copy public source inputs. Leave signing and local configuration behind.
     ios = Path("ios")
+    for directory in ["Sources", "Tests"]:
+        shutil.copytree(ROOT / "Shared" / directory, Path("Shared") / directory)
+    shutil.copy2(ROOT / "Shared/Package.swift", "Shared/Package.swift")
     for directory in ["Sources", "Tests", "UITests", "Assets.xcassets"]:
         shutil.copytree(ROOT / ios / directory, ios / directory, dirs_exist_ok=True)
     for name in ["Info.plist", "Defaults.xcconfig", "PrivacyInfo.xcprivacy", "project.yml"]:
@@ -61,9 +64,20 @@ def check_periphery():
         "import Testing\n@testable import AutomationBrowser\n"
         "@Test func testFixture() { #expect(testOnlyValue() == 42) }\n"
     )
+    Path("Shared/Sources/BonsaiKit/OnlyForTests.swift").write_text(
+        "public func packageTestOnlyValue() -> Int { 7 }\n"
+    )
+    Path("Shared/Tests/BonsaiKitTests/ReachabilityTests.swift").write_text(
+        "import Testing\nimport BonsaiKit\n"
+        "@Test func testSharedFixture() { #expect(packageTestOnlyValue() == 7) }\n"
+    )
     script = ROOT / "scripts/periphery.py"
     run(sys.executable, script, "debug")
-    run(sys.executable, script, "production", failure="Unused function 'testOnlyValue()'")
+    result = subprocess.run([sys.executable, script, "production"], text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for name in ["testOnlyValue", "packageTestOnlyValue"]:
+        if result.returncode == 0 or f"Unused function '{name}()'" not in result.stdout:
+            sys.exit(f"Release scan missed {name}\n{result.stdout}")
 
 
 def main():

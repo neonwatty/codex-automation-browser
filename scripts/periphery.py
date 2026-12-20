@@ -1,5 +1,6 @@
 """Scan the real simulator test graph and the device Release graph independently."""
 
+import json
 import re
 import subprocess
 import sys
@@ -15,6 +16,9 @@ def scan(ios, production):
     mode = "Release" if production else "Debug"
     roots = ["Sources"] if production else ["Sources", "Tests", "UITests"]
     expected = {p.resolve() for root in roots for p in (ios / root).rglob("*.swift")}
+    shared = ios.parent / "Shared"
+    expected.update(p.resolve() for root in roots if root != "UITests"
+                    for p in (shared / root).rglob("*.swift"))
     if not expected:
         sys.exit(f"No Swift sources for {mode}.")
     if not TOOL.is_file() or subprocess.check_output([TOOL, "version"], text=True).strip() != "3.8.0":
@@ -29,14 +33,23 @@ def scan(ios, production):
             "AUTOMATION_HOST=example.invalid", "ACCESS_HOST=example.cloudflareaccess.com",
             "SWIFT_TREAT_WARNINGS_AS_ERRORS=YES",
         ], cwd=ios, check=True)
+        stores = [str(Path(temp) / "Index.noindex/DataStore")]
+        if not production:
+            scratch = Path(temp) / "swiftpm"
+            subprocess.run(["swift", "test", "--package-path", shared, "--scratch-path", scratch,
+                            "--enable-index-store", "-Xswiftc", "-warnings-as-errors"], check=True)
+            stores.append(str((scratch / "debug/index/store").resolve()))
+        config = Path(temp) / "index.json"
+        config.write_text(json.dumps(dict(indexstores=stores, plists=[str(ios / "Info.plist")],
+                                          xibs=[], xcdatamodels=[], xcmappingmodels=[],
+                                          test_targets=["BrowserTests", "DirectoryTests", "BonsaiKitTests"])))
         command = [
-            TOOL, "scan", "--project", PROJECT, "--schemes", SCHEME, "--strict",
+            TOOL, "scan", "--generic-project-config", config, "--strict",
             "--disable-update-check", "--skip-build", "--verbose",
-            "--index-store-path", Path(temp) / "Index.noindex/DataStore",
         ]
         if production:
             command.append("--exclude-tests")
-        result = subprocess.run(command, cwd=ios, text=True, stdout=subprocess.PIPE,
+        result = subprocess.run(command, cwd=ios.parent, text=True, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)
     # A green exit alone does not prove that the expected files were indexed.
     indexed = {Path(p).resolve() for p in re.findall(
