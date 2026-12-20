@@ -59,9 +59,14 @@ test(
     const writer = new DatabaseSync(file);
     writer.exec("PRAGMA journal_mode=WAL; SELECT count(*) FROM automations");
     writer.close();
-    assert.equal(existsSync(file + "-wal"), false);
+    const sidecars = ["-wal", "-shm", "-journal"];
+    const pristine = () => {
+      for (const suffix of sidecars)
+        assert.equal(existsSync(file + suffix), false);
+    };
+    pristine();
     assert.throws(() => compare(env), /WAL files unavailable/);
-    assert.equal(existsSync(file + "-wal"), false);
+    pristine();
     const policy = syntheticPolicy(home);
     const get = await serve(
       t,
@@ -74,14 +79,14 @@ test(
     assert.equal(cold.status, 200);
     assert.deepEqual(JSON.parse(cold.body).tasks, expected.tasks);
     assert.deepEqual(readFileSync(file), original);
-    for (const suffix of ["-wal", "-shm", "-journal"]) {
-      writeFileSync(file + suffix, "incomplete");
+    pristine();
+    for (const suffix of sidecars) {
+      writeFileSync(file + suffix, "incomplete", { flag: "wx" });
       assert.equal((await get("/data", headers)).status, 503);
       assert.equal(readFileSync(file + suffix, "utf8"), "incomplete");
       rmSync(file + suffix);
+      pristine();
     }
-    assert.equal(existsSync(file + "-wal"), false);
-    assert.equal(existsSync(file + "-shm"), false);
     const resumed = new DatabaseSync(file);
     t.after(() => resumed.close());
     resumed.exec("UPDATE automations SET name='Resumed' WHERE id='secret-a'");
