@@ -68,6 +68,7 @@ final class CompanionModel {
       Task { @MainActor in
         guard let self, self.generation == token, self.state == .running else { return }
         if let value {
+          self.monitor?.ensureWatching()
           self.counts = value
           self.lastRead = .now
           self.problem = nil

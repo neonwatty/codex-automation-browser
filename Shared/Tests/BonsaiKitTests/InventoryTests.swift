@@ -59,4 +59,6 @@ import Testing
   #expect(labels.group(paths: ["a", "b"], threadFolder: nil).project == "Multiple folders")
   #expect(Labels.workflows("PRs and Sentry Issues") == ["Sentry", "Issues", "PR & CI"])
   #expect(Labels.workflows("printer") == ["Other"])
+  #expect(Labels.workflows("CI检查 自动PR 检查SEO") == ["PR & CI", "SEO"])
+  #expect(Labels.workflows("PR2 _SEO") == ["Other"])
 }

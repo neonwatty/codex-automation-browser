@@ -12,24 +12,33 @@ final class ChangeMonitor {
   init(home: URL, refresh: @escaping @MainActor () -> Void) {
     directory = home.appending(path: "sqlite")
     self.refresh = refresh
-    watch()
+    ensureWatching()
   }
 
-  private func watch() {
-    for url in [
-      directory, directory.appending(path: "codex.db"), directory.appending(path: "codex.db-wal"),
-    ] {
-      let descriptor = open(url.path, O_EVTONLY)
-      guard descriptor >= 0 else { continue }
-      let source = DispatchSource.makeFileSystemObjectSource(
-        fileDescriptor: descriptor, eventMask: [.write, .rename, .delete], queue: .main)
-      source.setEventHandler { [weak self] in
-        Task { @MainActor in self?.changed() }
-      }
-      source.setCancelHandler { close(descriptor) }
-      sources.append(source)
-      source.resume()
+  func ensureWatching() {
+    guard !stopped, sources.isEmpty else { return }
+    if !observe(directory) {
+      observe(directory.deletingLastPathComponent())
+      // The directory may have appeared while the parent watch was being installed.
+      guard observe(directory) else { return }
     }
+    observe(directory.appending(path: "codex.db"))
+    observe(directory.appending(path: "codex.db-wal"))
+  }
+
+  @discardableResult
+  private func observe(_ url: URL) -> Bool {
+    let descriptor = open(url.path, O_EVTONLY)
+    guard descriptor >= 0 else { return false }
+    let source = DispatchSource.makeFileSystemObjectSource(
+      fileDescriptor: descriptor, eventMask: [.write, .rename, .delete], queue: .main)
+    source.setEventHandler { [weak self] in
+      Task { @MainActor in self?.changed() }
+    }
+    source.setCancelHandler { close(descriptor) }
+    sources.append(source)
+    source.resume()
+    return true
   }
 
   private func changed() {
@@ -38,7 +47,7 @@ final class ChangeMonitor {
       do { try await Task.sleep(for: .seconds(1)) } catch { return }
       for source in sources { source.cancel() }
       sources.removeAll()
-      watch()
+      ensureWatching()
       refresh()
       pending = nil
     }

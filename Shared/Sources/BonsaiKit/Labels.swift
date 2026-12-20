@@ -39,8 +39,10 @@ public struct Labels: Decodable, Sendable {
   ]
 
   public static func workflows(_ name: String) -> [String] {
+    // Match Node's ASCII word boundaries and case folding without changing the display name.
+    let ascii = String(name.unicodeScalars.map { $0.isASCII ? Character($0) : "!" })
     let result = categories.compactMap { tag, pattern in
-      name.range(of: pattern, options: [.regularExpression, .caseInsensitive]) == nil ? nil : tag
+      ascii.range(of: pattern, options: [.regularExpression, .caseInsensitive]) == nil ? nil : tag
     }
     return result.isEmpty ? ["Other"] : result
   }

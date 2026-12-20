@@ -31,7 +31,7 @@ function fixture(t) {
     CREATE TABLE automation_runs(automation_id,thread_id,created_at,status,inbox_title,inbox_summary);
     INSERT INTO automations VALUES
     ('secret-a','A','cron','ACTIVE','["/secret/demo"]',NULL,'FREQ=YEARLY;COUNT=1','model',NULL,1,0,'prompt'),
-    ('secret-b','B','heartbeat','PAUSED',NULL,'secret-chat','FREQ=HOURLY',NULL,0,0,NULL,'prompt'),
+    ('secret-b','CI检查 自动PR 检查SEO','heartbeat','PAUSED',NULL,'secret-chat','FREQ=HOURLY',NULL,0,0,NULL,'prompt'),
     ('secret-c','Sentry issues','cron','ACTIVE','["/secret/a","/secret/b"]',NULL,
     'RRULE:FREQ=WEEKLY;BYDAY=TU,FR;BYHOUR=7,9;BYMINUTE=5;BYSECOND=0',NULL,1710061200000,1710060600000,NULL,NULL);
     INSERT INTO automation_runs VALUES
