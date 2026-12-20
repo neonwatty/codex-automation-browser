@@ -7,6 +7,7 @@ public struct Server: HTTPResponder {
   private let html: String
   private let script, style: Data
   private let access: AccessPolicy?
+  private let diagnostics: RequestDiagnostics?
   private let binding = Binding()
 
   private actor Binding {
@@ -14,7 +15,11 @@ public struct Server: HTTPResponder {
     func set(port: Int) { authority = "127.0.0.1:\(port)" }
   }
 
-  public init(reader: InventorySource, web: URL, accessFile: URL? = nil) throws {
+  public init(
+    reader: InventorySource, web: URL, accessFile: URL? = nil,
+    diagnostics: RequestDiagnostics? = nil
+  ) throws {
+    self.diagnostics = accessFile == nil ? nil : diagnostics
     self.reader = reader
     html = try String(contentsOf: web.appending(path: "index.html"), encoding: .utf8)
     script = try Data(contentsOf: web.appending(path: "app.js"))
@@ -55,6 +60,8 @@ public struct Server: HTTPResponder {
   }
 
   public func respond(to request: Request, context _: Context) async throws -> Response {
+    let start = Date()
+    let clock = ContinuousClock.now
     let policy =
       "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
       + "script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -79,20 +86,28 @@ public struct Server: HTTPResponder {
     else { return reply(.notFound, Data("Not found".utf8)) }
     if path == "/app.js" { return reply(.ok, script, "text/javascript") }
     if path == "/styles.css" { return reply(.ok, style, "text/css") }
+    func inventoryReply(
+      _ status: HTTPResponse.Status, _ data: Data, _ type: String = "text/plain"
+    ) -> Response {
+      diagnostics?.record(
+        start: start, elapsed: clock.duration(to: .now), status: status.code,
+        headers: request.headers)
+      return reply(status, data, type)
+    }
     do {
       let data = try await reader.json()
-      if path == "/data" { return reply(.ok, data, "application/json") }
+      if path == "/data" { return inventoryReply(.ok, data, "application/json") }
       guard let json = String(data: data, encoding: .utf8) else {
-        return reply(.internalServerError, Data())
+        return inventoryReply(.internalServerError, Data())
       }
       let snapshot = json.replacingOccurrences(
         of: "<", with: "\\u003c")
       let page = html.replacingOccurrences(of: "SNAPSHOT_DATA", with: snapshot)
-      return reply(.ok, Data(page.utf8), "text/html")
+      return inventoryReply(.ok, Data(page.utf8), "text/html")
     } catch {
       let message =
         "Cannot read local Codex data. Check CODEX_HOME, database access and schema, then reload."
-      return reply(.serviceUnavailable, Data(message.utf8))
+      return inventoryReply(.serviceUnavailable, Data(message.utf8))
     }
   }
 }
