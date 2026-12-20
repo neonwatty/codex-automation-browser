@@ -108,11 +108,13 @@ public struct LocalReader: Sendable {
   }
 
   private func query<T>(_ path: String, _ body: (Database) throws -> T) throws -> T {
+    let source = home.appending(path: path).path
+    if let result = try ColdDatabase.readIfClosed(source, body) { return result }
     var config = Configuration()
     config.readonly = true
     config.busyMode = .timeout(0.25)
     config.prepareDatabase { database in try database.execute(sql: "PRAGMA query_only=ON") }
-    let queue = try DatabaseQueue(path: home.appending(path: path).path, configuration: config)
+    let queue = try DatabaseQueue(path: source, configuration: config)
     defer { try? queue.close() }
     return try queue.read(body)
   }

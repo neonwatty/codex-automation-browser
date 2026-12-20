@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { readLocal } from "../reader/local.js";
@@ -47,16 +47,26 @@ test(
 );
 
 test(
-  "comparison never initializes a cold WAL and the origin recovers",
+  "origin reads a stable closed WAL and follows the live writer",
   { timeout },
   async (t) => {
     const { file, env, home } = fixture(t);
+    const expected = readLocal({
+      home,
+      zone: env.BONSAI_ZONE,
+      labels: JSON.parse(readFileSync(env.BONSAI_LABELS)),
+    });
     const writer = new DatabaseSync(file);
     writer.exec("PRAGMA journal_mode=WAL; SELECT count(*) FROM automations");
     writer.close();
-    assert.equal(existsSync(file + "-wal"), false);
+    const sidecars = ["-wal", "-shm", "-journal"];
+    const pristine = () => {
+      for (const suffix of sidecars)
+        assert.equal(existsSync(file + suffix), false);
+    };
+    pristine();
     assert.throws(() => compare(env), /WAL files unavailable/);
-    assert.equal(existsSync(file + "-wal"), false);
+    pristine();
     const policy = syntheticPolicy(home);
     const get = await serve(
       t,
@@ -64,13 +74,27 @@ test(
       "origin",
     );
     const headers = policy.identity();
-    assert.equal((await get("/data", headers)).status, 503);
-    assert.equal(existsSync(file + "-wal"), false);
-    assert.equal(existsSync(file + "-shm"), false);
+    const original = readFileSync(file);
+    const cold = await get("/data", headers);
+    assert.equal(cold.status, 200);
+    assert.deepEqual(JSON.parse(cold.body).tasks, expected.tasks);
+    assert.deepEqual(readFileSync(file), original);
+    pristine();
+    for (const suffix of sidecars) {
+      writeFileSync(file + suffix, "incomplete", { flag: "wx" });
+      assert.equal((await get("/data", headers)).status, 503);
+      assert.equal(readFileSync(file + suffix, "utf8"), "incomplete");
+      rmSync(file + suffix);
+      pristine();
+    }
     const resumed = new DatabaseSync(file);
     t.after(() => resumed.close());
-    resumed.exec("SELECT count(*) FROM automations");
-    assert.equal((await get("/data", headers)).status, 200);
+    resumed.exec("UPDATE automations SET name='Resumed' WHERE id='secret-a'");
+    const live = await get("/data", headers);
+    assert.equal(live.status, 200);
+    assert.ok(
+      JSON.parse(live.body).tasks.some((task) => task.name === "Resumed"),
+    );
     assert.deepEqual(compare(env), { tasks: 3, runs: 2, mismatches: 0 });
   },
 );
