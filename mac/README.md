@@ -29,6 +29,16 @@ This builds a local, ad hoc signed debug app. It doesn't select a signing team. 
 
 To run just the local server, build first and run `mac/.build/debug/Shadow serve` from the repository root. It prints the assigned loopback address. Stop with Control-C. Optional environment settings are `BONSAI_ZONE`, `BONSAI_PORT` and `BONSAI_LABELS`. The labels file uses the [Node format](../docs/read-only-mvp.md#private-phone-pilot). Icon values must contain two alphanumeric, underscore or hyphen identifiers. Keep the file outside the checkout.
 
+## Local request diagnostics
+
+Diagnostics are off by default. For a private, foreground session set `BONSAI_DIAGNOSTICS=1` when starting `Shadow origin` with its access file. Type `diagnostics` and press Return on that process's console to print a JSON array. Keep the terminal private and avoid redirecting its output. Anyone with access to that console or its scrollback can see timing metadata.
+
+The origin keeps the last 256 completed inventory reads in memory, oldest first. Restarting clears them. There is no log file, HTTP diagnostics endpoint or automatic output. A blocked or disconnected output pipe does not stop HTTP reads. The menu, local preview and comparison mode do not collect diagnostics.
+
+Only authorized GET and HEAD requests to `/` and `/data` produce entries, including failures. Each records request start in Unix milliseconds (`startedAtMs`), elapsed handler time before sending the reply (`durationMs`), response status, client, trigger and optional build. No raw headers, addresses, identities, query strings or inventory are retained in the history.
+
+Hints are untrusted and never authorize access. `X-Bonsai-Client` accepts `ios` or `web`. `X-Bonsai-Trigger` accepts `pull` for either client, `toolbar` for iOS or `automatic` for web. Missing or unsupported values become `unknown`. `X-Bonsai-Build` accepts an iOS build number from 1 through 9999 without leading zeros. Other builds are omitted. Existing clients may send no hints. A request alone cannot establish a particular gesture.
+
 ## Verify alongside Node
 
 ```sh

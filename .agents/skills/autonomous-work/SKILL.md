@@ -19,6 +19,8 @@ Separate local work, commits, pushes, PRs, merges and release effects. State whi
 
 ## Keep evidence as you work
 
+Use the `codex-pr-review-toolkit:review-pull-request` skill for independent peer review. Skip the standalone `codex review` CLI, including availability checks and retries. Start with the toolkit's focused reviewers and validate their findings.
+
 Use the [handoff checklist](handoff-checklist.md) for each change and the overall outcome. Keep a durable, sanitized record with the plan. Record expected and observed results, timestamps, exact revisions, commands, relevant run links and unresolved gaps. Preserve the first failure and evidence from retries. Keep personal paths, private inventory, credentials and real service configuration out of the repository.
 
 1. Work on one eligible change at a time. Test the strongest realistic failure as well as the happy path. Use synthetic data, temporary simulators and fixture hosts. With an existing browser session, reuse one temporary tab sequentially and close it afterward.

@@ -2,9 +2,9 @@
 
 Bonsai helps people answer three questions from a phone. What runs next for a project? Which automations need attention? What happened on the last recorded run?
 
-**Delivery order** — Complete codebase integration, request logging, Swift production parity and write-back in that order. Then improve the iOS experience and add event integrations last.
+**Delivery order** — Integration is merged. Build diagnostics in Swift (#7), verify parity, authentication and recovery on fixtures (#8), then consider a separately approved cutover (#9). Write-back follows that decision, then iOS UX and event integrations.
 
-**Integration milestone** — Verify the shared package and Mac companion with Bonsai build 2, then start request logging. **Node remains the primary read-only service.** A backend switch and write access each require their own release decision.
+**Node remains the primary read-only service**, comparison reference and rollback option. Limit backend changes there to maintenance. New backend features belong in Swift. Merging #7 and #8 leaves production unchanged.
 
 ## First audit
 
@@ -27,32 +27,38 @@ The audit compared repository history, pending changes, source, test definitions
 
 ### Engineering gates
 
-The primary checkout now has [native Git hooks and a macOS CI job](../README.md#swift-checks). Local verification passed on the primary checkout. Hosted checks passed on the baseline and shared package. The Mac integration adds synthetic parity and cross-platform reference checks.
+The primary checkout now has [native Git hooks and a macOS CI job](../README.md#swift-checks). Local verification passed on the primary checkout. Hosted checks passed on the baseline, shared package and Mac integration, including synthetic parity and cross-platform reference checks.
 
 - [x] **Pre-commit** — Check staged whitespace, private filenames, file size, formatting and lint. A disposable Git fixture verified partial staging, a bad index with a clean working copy, 300 versus 301 physical lines and 60 versus 61 lines of Swift function body code.
 - [x] **Swift** — Strict swift-format and SwiftLint cover the current iOS app and tests. SwiftLint analysis covers the app after compiling BonsaiKit and caught an unused fixture. Strict Periphery checks cover Debug with tests and Release without tests. Both scans include the shared package, Mac service, command-line tool and menu app. Disposable fixtures distinguish test-only references from code used by just one app. Review runtime entry points and justify narrow exclusions.
-- [ ] **Pre-push and CI** — The primary Mac hook passed the full web check, both Knip modes, native checks, unsigned fixture archive, simulator unit and UI tests. CI includes the hook regression fixtures. Confirm results on Node 22 and 24 and macOS, pin tools, then integrate package tests, Mac build, synthetic HTTP and parity checks. Require passing CI for integration even when hooks are bypassed. Use no live data or credentials.
+- [x] **Pre-push and CI** — The primary Mac hook passed the web check, both Knip modes, native checks, unsigned fixture archive, simulator unit and UI tests. CI verified Node 22 and 24 and macOS, including hook regression fixtures, package tests, Mac packaging and synthetic HTTP and parity checks. Require green CI for every integration. Use no live data or credentials.
 
-## 2. Request logging
+## 2. Swift request diagnostics (#7)
 
-After integration passes, verify individual refreshes on the current Node service.
+**Mac and shared core** owns a local, opt-in history for the authenticated Swift origin. The [diagnostics console](../mac/README.md#local-request-diagnostics) retains the latest 256 entries in memory until process exit. Production traffic remains on Node, so this cannot yet measure live phone refreshes.
 
-- [ ] **Mac and web** — Add bounded, local-only diagnostics to the authenticated Node service first. Record precise time, client category, build and refresh trigger when known, response status and duration. Test what survives the tunnel with the existing beta. Label ambiguous traffic unknown. Add explicit client hints on the next web and iOS releases. Never use hints for authorization.
-- [ ] **Mac and web** — Compare two spaced phone pulls, a toolbar tap and a web automatic refresh against individual entries. Test a failed read, missing hints, rotation and logging failure. Reads must still work. Exclude raw headers, credentials, addresses, identities, queries and inventory. Decide retention before enabling logging. Seven days is a proposed maximum.
+- [x] Capture one entry per authorized inventory read with time, response status, duration and validated client, build and refresh hints where available. Keep ambiguous traffic unknown. Treat hints as untrusted metadata. Exclude identities, addresses, raw requests, queries, tokens and inventory.
+- [x] Verify repeated pulls, toolbar and automatic refresh hints with fixtures. Check failed reads, missing hints, bounded retention, restart and output failure. A blocked diagnostic reader must never stall requests. Disable the option and restart the fixture origin to discard history.
+- [ ] **iOS and web, later** — Send explicit hints in approved client releases. Before live use, validate them through the tunnel and compare individual device gestures with entries.
 
-## 3. Swift production parity
+## 3. Swift parity and recovery (#8)
 
-**Mac and shared core** owns these checks after request logging is verified. Compare Swift diagnostics with the Node baseline. Keep the menu listener local. Only the separately authenticated origin is a routing candidate.
+**Mac and shared core** owns fixture verification after #7. Keep the menu listener local. Only the separately authenticated origin is eligible for future routing.
 
-- [ ] Repeat full ordered payload comparisons against Node at a common clock, time zone and label set across real schedule changes and sleep cycles. Discard comparisons if the source changed mid-read. Require zero differences on stable input. Test missing metadata, daylight saving, database contention, changing schemas and fresh reads. Incompatible data must fail visibly without writes or sample fallback.
-- [ ] Exercise start, stop, quit, relaunch, sleep, wake, restart and optional login registration and removal. Check watcher recovery, resource use and diagnostics privacy. Show service health and last sync by client only when measured.
-- [ ] In approved staging, verify signed-out login and authorized Safari and native reads. Reject direct, expired, wrong-identity and unknown-key requests on every resource. Rehearse trusted key rotation and restart, then repeat positive and negative tests.
+- [ ] Compare ordered payloads with Node under a common clock, zone and labels. Reject unstable input. Require zero differences on stable fixtures, including committed WAL updates, equal sort keys, missing metadata and daylight saving transitions.
+- [ ] Exercise database contention, incompatible schema, recovery on the next read and watcher replacement. Fail visibly without writes, stale data or a sample fallback.
+- [ ] Verify synthetic owner access and denials on every resource. Rehearse policy changes, key rotation, restart and restoration on the same isolated port. Stop before any deployment or traffic change. Revert a regressing PR and repeat its checks.
 
-**Cutover gate** — Record parity, availability and access results, rehearse restoring Node and obtain explicit routing approval. Never route traffic to a preview or menu listener. On access, freshness, parity or availability regression, restore the known-good Node route immediately and repeat authorized and denied reads. Keep Node available until rollback is proven.
+### Separate pre-cutover checks and cutover decision (#9)
+
+- [ ] With approval, repeat private comparisons across real schedule changes, sleep and wake. Check menu start, stop, quit, relaunch, login registration and removal, resource use and privacy. Display client health only when measured.
+- [ ] In approved staging, verify signed-out login, owner access from Safari and the native app, denials, actual key rotation, restart and a rehearsed return to Node. Record evidence separately from fixture results.
+
+**Cutover gate** — Obtain explicit approval before changing routing. Never route to a preview or menu listener. On access, freshness, parity or availability regression, immediately restore the known-good Node route and repeat authorized and denied reads. Keep Node available until rollback is proven.
 
 ## 4. Write-back
 
-The **write-back** team starts after Swift production parity is verified. Product integration depends on a trusted companion and separate authorization for changes.
+The **write-back** team starts after the approved Swift transition is verified. Product integration depends on a trusted companion and separate authorization for changes.
 
 Earlier duplicate submissions, including concurrent ones, produced one mutation in a single worker. Lost receipts, delayed completion and caller restart after submission recovered without resending. These results do not guarantee idempotency. After Desktop restarted, a queued request waited until the worker opened. Desktop itself could wake it in the background. No supported standalone wake was demonstrated.
 
@@ -81,6 +87,6 @@ After the iOS redesign, evaluate GitHub, Dependabot and Sentry events. Workflow 
 
 ## Deferred decisions and exclusions
 
-- The product owner should confirm log retention and whether explicit handoff is acceptable for the first write pilot. Unattended cold start remains open.
+- The product owner should confirm any persistent log retention and whether explicit handoff is acceptable for the first write pilot. Unattended cold start remains open.
 - Defer favorites, notifications, run-now actions, and instruction editing.
 - Keep the reader Codex-only and metadata-only. Exclude prompts, transcripts, a hosted inventory replica, direct storage edits and scheduled polling for write requests.
