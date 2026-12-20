@@ -88,7 +88,7 @@ export async function serve(t, env, mode = "serve") {
   return Object.assign(get, { child, port });
 }
 
-export function syntheticPolicy(home) {
+export function syntheticPolicy(home, kid = "test") {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
   });
@@ -97,7 +97,9 @@ export function syntheticPolicy(home) {
     issuer = "https://example.cloudflareaccess.com";
   const owner = "owner@example.invalid";
   const publicKeys = {
-    test: publicKey.export({ format: "der", type: "pkcs1" }).toString("base64"),
+    [kid]: publicKey
+      .export({ format: "der", type: "pkcs1" })
+      .toString("base64"),
   };
   writeFileSync(
     file,
@@ -113,8 +115,7 @@ export function syntheticPolicy(home) {
       exp: Math.floor(Date.now() / 1000) + 120,
       ...changes,
     };
-    const msg =
-      encode({ alg: "RS256", kid: "test", ...header }) + "." + encode(claims);
+    const msg = encode({ alg: "RS256", kid, ...header }) + "." + encode(claims);
     const signature = sign("sha256", Buffer.from(msg), privateKey).toString(
       "base64url",
     );

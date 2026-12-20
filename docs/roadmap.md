@@ -2,7 +2,7 @@
 
 Bonsai helps people answer three questions from a phone. What runs next for a project? Which automations need attention? What happened on the last recorded run?
 
-**Delivery order** — Integration is merged. Build diagnostics in Swift (#7), verify parity, authentication and recovery on fixtures (#8), then consider a separately approved cutover (#9). Write-back follows that decision, then iOS UX and event integrations.
+**Delivery order** — Integration and Swift diagnostics (#7) are merged. Fixture checks cover parity, authentication and recovery (#8). Complete private verification before considering a separately approved cutover (#9). Write-back follows that decision, then iOS UX and event integrations.
 
 **Node remains the primary read-only service**, comparison reference and rollback option. Limit backend changes there to maintenance. New backend features belong in Swift. Merging #7 and #8 leaves production unchanged.
 
@@ -43,14 +43,15 @@ The primary checkout now has [native Git hooks and a macOS CI job](../README.md#
 
 ## 3. Swift parity and recovery (#8)
 
-**Mac and shared core** owns fixture verification after #7. Keep the menu listener local. Only the separately authenticated origin is eligible for future routing.
+**Mac and shared core** owns the [fixture recovery rehearsal](../mac/README.md#fixture-recovery-rehearsal). Keep the menu listener local. Only the separately authenticated origin is eligible for future routing.
 
-- [ ] Compare ordered payloads with Node under a common clock, zone and labels. Reject unstable input. Require zero differences on stable fixtures, including committed WAL updates, equal sort keys, missing metadata and daylight saving transitions.
-- [ ] Exercise database contention, incompatible schema, recovery on the next read and watcher replacement. Fail visibly without writes, stale data or a sample fallback.
-- [ ] Verify synthetic owner access and denials on every resource. Rehearse policy changes, key rotation, restart and restoration on the same isolated port. Stop before any deployment or traffic change. Revert a regressing PR and repeat its checks.
+- [x] Compare ordered payloads with Node under a common clock, zone and labels. Reject unstable input. Require zero differences on stable, readable fixtures, including committed WAL updates, equal sort keys, missing metadata and daylight saving transitions.
+- [x] Exercise database contention, incompatible schema, recovery on the next read and watcher replacement. Fail visibly without writes, stale data or a sample fallback.
+- [x] Verify synthetic owner access and denials on every resource. Rehearse policy changes, key rotation, restart and restoration on the same isolated port. Stop before any deployment or traffic change. Revert a regressing PR and repeat its checks.
 
 ### Separate pre-cutover checks and cutover decision (#9)
 
+- [ ] Resolve cold-start availability before routing. On a closed WAL fixture with missing support files, Swift returned 503 until the writer reopened the database. The comparison now declines that input before Node can initialize the files. An unavailable sample cannot establish parity.
 - [ ] With approval, repeat private comparisons across real schedule changes, sleep and wake. Check menu start, stop, quit, relaunch, login registration and removal, resource use and privacy. Display client health only when measured.
 - [ ] In approved staging, verify signed-out login, owner access from Safari and the native app, denials, actual key rotation, restart and a rehearsed return to Node. Record evidence separately from fixture results.
 

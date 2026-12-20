@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { binary, fixture, syntheticPolicy, serve } from "./fixtures.js";
 import "./diagnostics.js";
+import "./recovery.js";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { compare } from "./compare.js";
@@ -102,18 +103,28 @@ test(
     );
     const get = await serve(t, settings, "origin");
     for (const path of ["/", "/data", "/styles.css", "/app.js"]) {
-      assert.equal((await get(path, { host })).status, 403);
-      assert.equal((await get(path, identity())).status, 200);
+      const denied = [
+        { host },
+        identity({ email: "other" }),
+        identity({ exp: 0 }),
+        identity({}, { kid: "unknown" }),
+        identity({ iat: 4102444800 }),
+      ];
+      for (const method of ["GET", "HEAD"]) {
+        for (const headers of denied) {
+          const response = await get(path, headers, method);
+          assert.equal(response.status, 403);
+          assert.equal(response.body, method === "HEAD" ? "" : "Forbidden");
+        }
+        assert.equal((await get(path, identity(), method)).status, 200);
+      }
     }
     for (const headers of [
       { ...identity(), host: "wrong.invalid" },
       identity({ aud: ["other"] }),
-      identity({ email: "other" }),
       identity({ iss: "other" }),
-      identity({ exp: 0 }),
       identity({ nbf: 4102444800 }),
       identity({}, { alg: "none" }),
-      identity({}, { kid: "unknown" }),
       {
         host,
         "Cf-Access-Jwt-Assertion": identity()["Cf-Access-Jwt-Assertion"] + "a",

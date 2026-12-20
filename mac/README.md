@@ -55,13 +55,23 @@ For an optional, private comparison on the Codex Mac, run the following after bu
 node mac/compare.js --private
 ```
 
-This uses the existing Node reader directly without contacting a server. Both readers receive the same clock, zone and optional labels. The Swift payload travels over an inherited pipe. The runner compares all fields and array order, ignoring JSON object key order. It checks Node again to detect concurrent changes. Only totals and mismatch counts are printed. A read error, changing source or difference exits nonzero. No snapshots are written. Never redirect raw inventory into repository files or CI.
+This uses the existing Node reader directly without contacting a server. Both readers receive the same clock, zone and optional labels. The Swift payload travels over an inherited pipe. The runner compares all fields and array order, ignoring JSON object key order. It rereads the Node inventory and the original labels file to detect changed input. If either differs, discard the sample. These checks cannot detect a change that reverses between reads. Only totals and mismatch counts are printed. A read error, changing source or difference exits nonzero. No snapshots are written. Never redirect raw inventory into repository files or CI.
+
+### Fixture recovery rehearsal
+
+Run `npm run check:mac` to repeat the following on disposable databases and loopback processes. No personal account or real keys are needed.
+
+1. Verify the same ordered inventory and history on both readers before and after a WAL transaction commits. Include tied names and timestamps, daylight saving changes and optional metadata. Reject changed labels and source data. Prove a deliberate ordering difference is detected.
+2. Exercise an exclusive lock and a missing required column. Expect a generic 503 and a successful fresh read after release or repair without restarting Swift. Check that replacing the database or WAL restores file monitoring.
+3. Start the authenticated fixture origin. Verify GET and HEAD access and denials across all four routes. Stop it, rotate the fixture key, restart on the same port and verify the previous identity is rejected. Restore the original policy, restart again and verify the reverse. This exercises local recovery only.
+
+**Cold WAL limitation.** When the writer has closed a WAL database and removed its `-wal` and `-shm` files, the Swift reader can return 503 until the writer reopens it. Node's SQLite library can create those files even in read-only mode. The comparator checks both database headers before each reference read and declines a WAL comparison if either companion file is missing. Treat this as an unavailable sample. Verify cold-start availability before cutover. Never create or modify live files to force parity.
 
 ## Authenticated origin and cutover criteria
 
 The [private pilot](../docs/read-only-mvp.md#private-phone-pilot) remains separate. Only the command-line `origin` mode accepts authenticated traffic, still bound to loopback. It requires `BONSAI_ACCESS` to point to a private absolute JSON file. The fields are the exact application `host`, HTTPS team `issuer`, application `audience`, `owner` email and `publicKeys` mapping key IDs to base64 DER PKCS#1 RSA public keys. No private signing key belongs here. Never commit the file. Local `serve` rejects this setting.
 
-Every origin request requires the expected host and a valid RS256 `Cf-Access-Jwt-Assertion` with matching issuer, audience array and owner, unexpired lifetime and valid issuance and not-before times when present. Unknown keys fail closed. Pins are local and loaded on startup. Rotation requires updating the trusted public keys and restarting. There is no automatic key discovery or token logging. Tests use generated keys and fictional identities. A real Access session and rotation remain unverified.
+Every origin request requires the expected host and a valid RS256 `Cf-Access-Jwt-Assertion` with matching issuer, audience array and owner, unexpired lifetime and valid issuance and not-before times when present. Unknown keys fail closed. Before binding, the origin checks the host and issuer patterns, nonblank owner, audience and key IDs, and a nonempty set of importable RSA public keys of at least 256 bytes in block size. Pins are local and loaded on startup. Rotation requires updating the trusted public keys and restarting. There is no automatic key discovery or token logging. Tests use generated keys and fictional identities. A real Access session and rotation remain unverified.
 
 Before any switch, require all of the following.
 

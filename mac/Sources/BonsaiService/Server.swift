@@ -24,9 +24,7 @@ public struct Server: HTTPResponder {
     html = try String(contentsOf: web.appending(path: "index.html"), encoding: .utf8)
     script = try Data(contentsOf: web.appending(path: "app.js"))
     style = try Data(contentsOf: web.appending(path: "styles.css"))
-    access = try accessFile.map {
-      try JSONDecoder().decode(AccessPolicy.self, from: Data(contentsOf: $0))
-    }
+    access = try accessFile.map(AccessPolicy.init(file:))
   }
 
   public func run(port: Int = 0, ready: @Sendable @escaping (Int) async -> Void) async throws {
