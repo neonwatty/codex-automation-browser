@@ -1,3 +1,4 @@
+import BonsaiKit
 import SwiftUI
 
 struct Directory: View {
@@ -11,7 +12,7 @@ struct Directory: View {
     NavigationStack {
       List {
         Section {
-          ForEach(names(groups), id: \.self) { name in
+          ForEach(Inventory.names(in: groups, matching: query), id: \.self) { name in
             NavigationLink(value: name) {
               GroupRow(name: name, tasks: groups[name] ?? [], byType: byType)
             }
@@ -63,15 +64,5 @@ struct Directory: View {
         }
       }
     }
-  }
-
-  private func names(_ groups: [String: [Automation]]) -> [String] {
-    groups.keys.filter { query.isEmpty || $0.localizedStandardContains(query) }
-      .sorted { lhs, rhs in
-        let leftCount = groups[lhs]?.count(where: { !$0.nextRun.isEmpty }) ?? 0
-        let rightCount = groups[rhs]?.count(where: { !$0.nextRun.isEmpty }) ?? 0
-        if leftCount == rightCount { return lhs.localizedStandardCompare(rhs) == .orderedAscending }
-        return leftCount > rightCount
-      }
   }
 }

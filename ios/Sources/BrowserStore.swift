@@ -1,4 +1,5 @@
 import AuthenticationServices
+import BonsaiKit
 // WebAuthenticationSession requires both SwiftUI and AuthenticationServices.
 // swiftlint:disable:next unused_import
 import SwiftUI

@@ -1,3 +1,4 @@
+import BonsaiKit
 import SwiftUI
 
 struct AutomationDetail: View {

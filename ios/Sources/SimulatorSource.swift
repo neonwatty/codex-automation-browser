@@ -1,4 +1,5 @@
 #if DEBUG && targetEnvironment(simulator)
+  import BonsaiKit
   import Foundation
 
   @MainActor
@@ -8,10 +9,13 @@
         var reads = 0
         return {
           reads += 1
-          let task = Automation(
-            key: "1", name: "Check", project: "Orchard", workflows: ["Issues"],
-            nextRun: "", schedule: "Weekly", status: "Paused", runs: [])
-          return Inventory(tasks: [task], label: "Read \(reads)")
+          let json = """
+            {"label":"Read \(reads)","tasks":[
+              {"key":"1","name":"Check","project":"Orchard","workflows":["Issues"],
+               "nextRun":"","schedule":"Weekly","status":"Paused","runs":[]}
+            ]}
+            """
+          return try JSONDecoder().decode(Inventory.self, from: Data(json.utf8))
         }
       }
       guard arguments.contains("--local"),

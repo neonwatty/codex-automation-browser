@@ -1,6 +1,6 @@
 # Bonsai for iOS
 
-Projects and Types are two native directories backed by the same read-only inventory. Tap through to schedules, statuses and run metadata. The app keeps the inventory and OAuth access token in memory. Disconnect clears both. A public client identifier is the only OAuth value saved to preferences.
+Projects and Types use the same read-only [BonsaiKit](../Shared) inventory. The generated app links the local package directly. Tap through to schedules, statuses and run metadata. The app keeps the inventory and OAuth access token in memory. Disconnect clears both. A public client identifier is the only OAuth value saved to preferences.
 
 ## Refresh the inventory
 

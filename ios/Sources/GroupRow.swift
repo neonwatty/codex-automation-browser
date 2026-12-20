@@ -1,3 +1,4 @@
+import BonsaiKit
 import SwiftUI
 
 struct GroupRow: View {
@@ -6,9 +7,7 @@ struct GroupRow: View {
   let byType: Bool
 
   var body: some View {
-    let planned = tasks.count(where: { !$0.nextRun.isEmpty })
-    let paused = tasks.count(where: { $0.status == "Paused" })
-    let missing = tasks.count - planned - paused
+    let counts = StatusCounts(tasks)
     HStack(spacing: 14) {
       Image(systemName: byType ? "tag.fill" : "folder.fill")
         .foregroundStyle(.teal)
@@ -17,15 +16,15 @@ struct GroupRow: View {
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
         Text(name).font(.headline)
-        Text("\(planned) scheduled · \(paused) paused")
+        Text("\(counts.scheduled) scheduled · \(counts.paused) paused")
           .font(.subheadline).foregroundStyle(.secondary)
-        if missing > 0 {
-          Label("\(missing) without a next run", systemImage: "clock.badge.exclamationmark")
+        if counts.missing > 0 {
+          Label("\(counts.missing) without a next run", systemImage: "clock.badge.exclamationmark")
             .font(.caption).foregroundStyle(.orange)
         }
       }
       Spacer()
-      Text(tasks.count, format: .number).foregroundStyle(.secondary)
+      Text(counts.total, format: .number).foregroundStyle(.secondary)
     }
     .padding(.vertical, 5)
     .accessibilityElement(children: .combine)
