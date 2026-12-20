@@ -1,9 +1,12 @@
+import ColdSQLite
 import Foundation
 import GRDB
 import SQLite3
 
 /// Read a checkpointed WAL database without creating sidecars on the source volume.
 enum ColdDatabase {
+  private static let imageLimit: off_t = 64 * 1024 * 1024
+
   enum Failure: Error { case unavailable }
 
   private static func fileState(_ path: String) throws -> stat? {
@@ -34,6 +37,37 @@ enum ColdDatabase {
     else { throw Failure.unavailable }
   }
 
+  /// Page through oversized optional thread metadata without copying the whole file.
+  static func readLargeThreads<T>(
+    _ path: String, _ body: (OpaquePointer) throws -> T
+  ) throws -> T? {
+    guard try !hasWAL(path), let original = try fileState(path), original.st_size > imageLimit
+    else { return nil }
+    try unchanged(path, original)
+    let file = URL(fileURLWithPath: path)
+    // Foundation can shorten a resolved /private/var path back to /var.
+    // Resolve the parent with POSIX and keep NOFOLLOW on the final component.
+    guard let parent = realpath(file.deletingLastPathComponent().path, nil) else {
+      throw Failure.unavailable
+    }
+    defer { free(parent) }
+    let source = String(cString: parent) + "/" + file.lastPathComponent
+    var handle: OpaquePointer?
+    let result = bonsai_open_threads(source, &handle)
+    defer { sqlite3_close(handle) }
+    let setup = """
+      PRAGMA query_only=ON; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-2048;
+      PRAGMA trusted_schema=OFF; BEGIN
+      """
+    guard result == SQLITE_OK, let handle, sqlite3_db_readonly(handle, "main") == 1,
+      sqlite3_exec(handle, setup, nil, nil, nil) == SQLITE_OK
+    else { throw Failure.unavailable }
+    try unchanged(path, original)
+    let value = try body(handle)
+    try unchanged(path, original)
+    return value
+  }
+
   /// A nil result selects the usual live SQLite read transaction.
   static func readIfClosed<T>(_ path: String, _ body: (Database) throws -> T) throws -> T? {
     if try hasWAL(path) { return nil }
@@ -47,7 +81,7 @@ enum ColdDatabase {
     guard let header = try file.read(upToCount: 20), header.count == 20,
       header[18] == 2, header[19] == 2
     else { return nil }
-    guard (100...67_108_864).contains(original.st_size) else { throw Failure.unavailable }
+    guard (100...imageLimit).contains(original.st_size) else { throw Failure.unavailable }
     try unchanged(path, original)
     let queue = try DatabaseQueue()
     defer { try? queue.close() }

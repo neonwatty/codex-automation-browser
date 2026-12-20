@@ -226,7 +226,17 @@ test(
       );
       assert.equal(get.port, port);
     }
+    // A replacement on disk takes effect only after the origin restarts.
+    const replacement = readFileSync(first.file);
     await check(first, second);
+    const overlap = JSON.parse(original);
+    Object.assign(overlap.publicKeys, JSON.parse(replacement).publicKeys);
+    writeFileSync(first.file, JSON.stringify(overlap));
+    await restart();
+    const unknown = syntheticPolicy(home, "unknown");
+    await check(first, unknown);
+    await check(second, unknown);
+    writeFileSync(first.file, replacement);
     await restart();
     await check(second, first);
     writeFileSync(first.file, original);
