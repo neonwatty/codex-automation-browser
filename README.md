@@ -27,6 +27,10 @@ Open [the private local view](http://127.0.0.1:4319). Each page load and refresh
 
 The reader depends on the local Codex SQLite schema and Node's built-in SQLite module. Node may print an experimental warning. A missing or incompatible automation database returns an error. No replica, background job, credentials or write access to Codex are required.
 
+## Mac companion
+
+The [Bonsai menu bar app](mac/README.md) runs a separate read-only service on loopback. It shares the [BonsaiKit](Shared) package with iOS. Node remains primary. Keep the local listener off the tunnel.
+
 ## Mobile interactions
 
 Open Types → Dependabot to see matches grouped by project, including paused schedules. Swipe right within a detail page to go back or use the back button. Pull down at the top of a live list to refresh. The app leaves the screen edges for browser gestures and respects reduced motion.
@@ -69,11 +73,11 @@ The setup command verifies the SHA-256 digest of the [Periphery 3.8.0 release](h
 
 The macOS pre-push hook and CI run both web Knip modes and two strict Swift scans. To investigate a failure, run the corresponding command.
 
-- `npm run periphery` builds the Debug simulator app with unit and UI tests. It runs the shared package tests and checks the combined app, package and test indexes.
-- `npm run periphery:production` builds the unsigned Release app and its shared dependency for iOS devices with tests excluded. A reference from a test or a Debug-only branch cannot keep a production declaration alive.
+- `npm run periphery` builds the Debug simulator app with unit and UI tests. It runs the shared and Mac package tests and checks the combined iOS, Mac, package and test indexes.
+- `npm run periphery:production` builds the unsigned iOS app and Mac executables in Release with tests excluded. A reference from a test or a Debug-only branch cannot keep a production declaration alive.
 
-Each scan uses a fresh index, checks coverage of the expected Swift files and fails on findings. Review each finding, including possible runtime entry points, before deleting code. Avoid blanket exclusions and baselines. SwiftLint also checks unused imports and declarations in the Debug app. The full check rehearses the unsigned archive and runs tests on a temporary simulator with fixture hosts. On other platforms the pre-push hook leaves native checks to macOS CI.
+Each scan combines fresh iOS indexes with separate SwiftPM Debug and Release indexes, verifies coverage of the expected Swift files and fails on findings. The Mac Release scan uses the native SwiftPM engine because Xcode 27’s default engine omitted the Release index in local testing. Review each finding, including possible runtime entry points, before deleting code. Avoid blanket exclusions and baselines. SwiftLint also checks unused imports and declarations in the Debug app. The full check rehearses the unsigned archive and runs tests on a temporary simulator with fixture hosts. On other platforms the pre-push hook leaves native checks to macOS CI.
 
 Run `python3 scripts/test-swift-checks.py` to exercise partial staging, private files, syntax errors, line limits, unused declarations and a test-only reference in a disposable project. Run `git hook run pre-push` to exercise the local gate without pushing.
 
-The [BonsaiKit package](Shared) owns the native inventory, grouping, search, sorting and counts. Run `swift test --package-path Shared` for the standalone package suite. Keep both consumers in the combined scans when integrating the Mac companion. See the [Bonsai roadmap](docs/roadmap.md) and the [autonomous-work skill](.agents/skills/autonomous-work/SKILL.md).
+The [BonsaiKit package](Shared) owns the native inventory, grouping, search, sorting and counts. Run `swift test --package-path Shared` for the standalone package suite. Run `npm run check:mac` for the Mac build, service tests and synthetic Node parity checks. See the [Bonsai roadmap](docs/roadmap.md) and the [autonomous-work skill](.agents/skills/autonomous-work/SKILL.md).

@@ -1,4 +1,4 @@
-"""Scan the real simulator test graph and the device Release graph independently."""
+"""Analyze iOS, macOS and their common package together, with and without tests."""
 
 import json
 import re
@@ -12,13 +12,32 @@ PROJECT = "AutomationBrowser.xcodeproj"
 SCHEME = "AutomationBrowser"
 
 
+def mac_index(mac, production):
+    args = ["--package-path", mac, "--disable-automatic-resolution", "--enable-index-store", "-j", "6"]
+    scratch = mac / ".build"
+    if production:
+        # Swift Build on Xcode 27 omits the Release index even with --enable-index-store.
+        # SwiftPM's native engine still emits it. Keep its outputs separate.
+        scratch /= "release-check"
+        subprocess.run(["swift", "build", *args, "--build-system", "native", "-c", "release",
+                        "--scratch-path", scratch], check=True)
+    else:
+        subprocess.run(["swift", "test", *args], check=True)
+    store = scratch / ("release" if production else "debug") / "index/store"
+    if not store.is_dir():
+        sys.exit("SwiftPM did not emit a Mac index store.")
+    return str(store.resolve())
+
+
 def scan(ios, production):
     mode = "Release" if production else "Debug"
     roots = ["Sources"] if production else ["Sources", "Tests", "UITests"]
     expected = {p.resolve() for root in roots for p in (ios / root).rglob("*.swift")}
     shared = ios.parent / "Shared"
-    expected.update(p.resolve() for root in roots if root != "UITests"
-                    for p in (shared / root).rglob("*.swift"))
+    mac = ios.parent / "mac"
+    for package in [shared, mac]:
+        expected.update(p.resolve() for root in roots if root != "UITests"
+                        for p in (package / root).rglob("*.swift"))
     if not expected:
         sys.exit(f"No Swift sources for {mode}.")
     if not TOOL.is_file() or subprocess.check_output([TOOL, "version"], text=True).strip() != "3.8.0":
@@ -33,7 +52,7 @@ def scan(ios, production):
             "AUTOMATION_HOST=example.invalid", "ACCESS_HOST=example.cloudflareaccess.com",
             "SWIFT_TREAT_WARNINGS_AS_ERRORS=YES",
         ], cwd=ios, check=True)
-        stores = [str(Path(temp) / "Index.noindex/DataStore")]
+        stores = [str(Path(temp) / "Index.noindex/DataStore"), mac_index(mac, production)]
         if not production:
             scratch = Path(temp) / "swiftpm"
             subprocess.run(["swift", "test", "--package-path", shared, "--scratch-path", scratch,
@@ -42,7 +61,8 @@ def scan(ios, production):
         config = Path(temp) / "index.json"
         config.write_text(json.dumps(dict(indexstores=stores, plists=[str(ios / "Info.plist")],
                                           xibs=[], xcdatamodels=[], xcmappingmodels=[],
-                                          test_targets=["BrowserTests", "DirectoryTests", "BonsaiKitTests"])))
+                                          test_targets=["BrowserTests", "DirectoryTests", "BonsaiKitTests",
+                                                        "BonsaiServiceTests"])))
         command = [
             TOOL, "scan", "--generic-project-config", config, "--strict",
             "--disable-update-check", "--skip-build", "--verbose",
@@ -59,7 +79,8 @@ def scan(ios, production):
         sys.exit(f"Periphery {mode} failed ({result.returncode}).")
     if expected - indexed:
         sys.exit(f"Missing {mode} index coverage: {sorted(map(str, expected - indexed))}")
-    if production and any(p.parent.name in ("Tests", "UITests") for p in indexed):
+    test_roots = [ios / "Tests", ios / "UITests", shared / "Tests", mac / "Tests"]
+    if production and any(root in p.parents for p in indexed for root in test_roots):
         sys.exit("Test sources present in Release index.")
     print(f"Periphery {mode} passed. All expected files indexed.", flush=True)
 

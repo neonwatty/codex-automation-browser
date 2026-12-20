@@ -50,13 +50,30 @@ def check_staged(file, staged, working, failure=None):
 
 
 def check_periphery():
-    # Only copy public source inputs. Leave signing and local configuration behind.
+    # A small local package stands in for the service and its dependencies.
+    # The production scanner must see references from both consumers together.
     ios = Path("ios")
-    for directory in ["Sources", "Tests"]:
-        shutil.copytree(ROOT / "Shared" / directory, Path("Shared") / directory)
+    for folder in ["Shared/Sources/BonsaiKit", "Shared/Tests/BonsaiKitTests", "ios/Sources",
+                   "ios/Tests", "mac/Sources/Shadow", "mac/Tests/BonsaiServiceTests"]:
+        Path(folder).mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "Shared/Package.swift", "Shared/Package.swift")
-    for directory in ["Sources", "Tests", "UITests", "Assets.xcassets"]:
-        shutil.copytree(ROOT / ios / directory, ios / directory, dirs_exist_ok=True)
+    Path("mac/Package.swift").write_text("""// swift-tools-version: 6.0
+import PackageDescription
+let package = Package(name: "Fixture", platforms: [.macOS(.v14)], dependencies: [.package(path: "../Shared")],
+  targets: [
+    .executableTarget(name: "Shadow", dependencies: [.product(name: "BonsaiKit", package: "Shared")]),
+    .testTarget(name: "BonsaiServiceTests", dependencies: ["Shadow"]),
+  ])
+""")
+    Path("mac/Sources/Shadow/main.swift").write_text("import BonsaiKit\nprint(macValue())\n")
+    Path("mac/Tests/BonsaiServiceTests/Fixture.swift").write_text(
+        "import Testing\n@Test func fixture() {}\n")
+    Path("Shared/Sources/BonsaiKit/Consumer.swift").write_text(
+        "public func macValue() -> Int { 1 }\npublic func phoneValue() -> Int { 2 }\n")
+    (ios / "Sources/App.swift").write_text(
+        "import BonsaiKit\n@main struct App { static func main() { print(phoneValue()) } }\n")
+    for directory in ["UITests", "Assets.xcassets"]:
+        shutil.copytree(ROOT / ios / directory, ios / directory)
     for name in ["Info.plist", "Defaults.xcconfig", "PrivacyInfo.xcprivacy", "project.yml"]:
         shutil.copy2(ROOT / ios / name, ios / name)
     (ios / "Sources/OnlyForTests.swift").write_text("func testOnlyValue() -> Int { 42 }\n")
@@ -75,6 +92,8 @@ def check_periphery():
     run(sys.executable, script, "debug")
     result = subprocess.run([sys.executable, script, "production"], text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if "macValue()" in result.stdout or "phoneValue()" in result.stdout:
+        sys.exit(f"Release scan lost a production consumer\n{result.stdout}")
     for name in ["testOnlyValue", "packageTestOnlyValue"]:
         if result.returncode == 0 or f"Unused function '{name}()'" not in result.stdout:
             sys.exit(f"Release scan missed {name}\n{result.stdout}")
