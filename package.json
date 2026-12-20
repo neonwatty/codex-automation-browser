@@ -23,10 +23,10 @@
     "setup:periphery": "sh scripts/setup-periphery.sh",
     "periphery": "python3 scripts/periphery.py debug",
     "periphery:production": "python3 scripts/periphery.py production",
-    "check:swift": "python3 scripts/periphery.py && sh mac/build.sh && node --test mac/parity.js && python3 scripts/check-swift.py",
+    "check:swift": "python3 scripts/periphery.py && sh mac/build.sh && node --test --test-concurrency=1 mac/parity.js mac/origin.test.js && python3 scripts/check-swift.py",
     "check:staged": "git diff --cached --check && node scripts/guard.js --staged && python3 scripts/check-syntax.py --staged && lint-staged --hide-unstaged",
     "check": "python3 scripts/check-syntax.py && npm run format:check && npm run lint && npm test && npm run knip && npm run knip:production",
-    "check:mac": "sh mac/build.sh && swift test --package-path mac --disable-automatic-resolution --enable-index-store -j 6 && node --test mac/parity.js"
+    "check:mac": "sh mac/build.sh && swift test --package-path mac --disable-automatic-resolution --enable-index-store -j 6 && node --test --test-concurrency=1 mac/parity.js mac/origin.test.js"
   },
   "dependencies": {
     "esbuild": "0.28.2",

@@ -47,16 +47,22 @@ export function fixture(t) {
   return { home, file, env };
 }
 
-export async function serve(t, env, mode = "serve") {
-  const child = spawn(binary, [mode], {
+export async function serve(t, env, mode = "serve", launcher) {
+  const child = spawn(launcher ?? binary, launcher ? [] : [mode], {
+    cwd: launcher ? env.CODEX_HOME : undefined,
     env,
     stdio: ["pipe", "pipe", "ignore"],
   });
   t.after(async () => {
     if (child.exitCode == null && child.signalCode == null) {
       const done = once(child, "exit");
+      const timer = setTimeout(() => child.kill("SIGKILL"), 5000);
       child.kill();
-      await done;
+      try {
+        await done;
+      } finally {
+        clearTimeout(timer);
+      }
     }
   });
   const [line] = await Promise.race([

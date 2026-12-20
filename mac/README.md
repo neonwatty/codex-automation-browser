@@ -29,6 +29,16 @@ This builds a local, ad hoc signed debug app. It doesn't select a signing team. 
 
 To run just the local server, build first and run `mac/.build/debug/Shadow serve` from the repository root. It prints the assigned loopback address. Stop with Control-C. Optional environment settings are `BONSAI_ZONE`, `BONSAI_PORT` and `BONSAI_LABELS`. The labels file uses the [Node format](../docs/read-only-mvp.md#private-phone-pilot). Icon values must contain two alphanumeric, underscore or hyphen identifiers. Keep the file outside the checkout.
 
+## Standalone authenticated origin
+
+Use `sh mac/package-origin.sh "$OUTPUT"` with a new absolute directory outside the checkout. It builds a local Release executable, verifies its code signature and bundles just the launcher, executable and three public assets. Keep the directory private and retain the previous known-good package. No credentials, database or automatic startup registration are included.
+
+Run `"$OUTPUT/start"` from any working directory with an explicit absolute `CODEX_HOME` directory and absolute `BONSAI_ACCESS` file. This launcher always selects authenticated origin mode. Use a stable loopback port via `BONSAI_PORT` for staging. Omitting it requests an ephemeral port. Keep the zone and labels consistent with the reference reader.
+
+- Confirm readiness with an authorized fresh `/data` response and an unauthenticated 403. Binding alone does not verify database readability. An occupied port must fail without starting a second service.
+- Send SIGTERM or SIGINT to the isolated process for graceful shutdown. Wait for exit before replacing it. On regression, start the previous package with its matching policy on the same isolated port, then repeat both checks.
+- The Release fixture test pauses only its child process, changes the fixture, resumes it and verifies a fresh read. It checks for less than 64 MiB of resident memory growth over 100 requests after warmup. This is a smoke test. Verify physical sleep and wake, sustained resource use and login behavior separately before release.
+
 ## Local request diagnostics
 
 Diagnostics are off by default. For a private, foreground session set `BONSAI_DIAGNOSTICS=1` when starting `Shadow origin` with its access file. Type `diagnostics` and press Return on that process's console to print a JSON array. Keep the terminal private and avoid redirecting its output. Anyone with access to that console or its scrollback can see timing metadata.

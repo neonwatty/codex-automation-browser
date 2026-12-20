@@ -37,7 +37,11 @@ public struct Server: HTTPResponder {
         await ready(actual)
       })
     app.logger.logLevel = .critical
-    try await app.run()
+    if access != nil {
+      try await app.runService(gracefulShutdownSignals: [.sigterm, .sigint])
+    } else {
+      try await app.run()
+    }
   }
 
   enum Failure: Error { case port }
