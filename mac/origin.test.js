@@ -62,52 +62,54 @@ async function exercise(get, headers, file) {
   );
 }
 
-test(
-  "standalone Release origin requires explicit settings, resumes and restarts",
-  { timeout: 120000 },
-  async (t) => {
-    const { home, env, file } = fixture(t);
-    const dir = join(home, "Origin package");
-    execFileSync("sh", ["mac/package-origin.sh", dir], { stdio: "inherit" });
-    const launcher = join(dir, "start");
-    const policy = syntheticPolicy(home);
-    const settings = { ...env, BONSAI_ACCESS: policy.file };
-    for (const missing of ["CODEX_HOME", "BONSAI_ACCESS"]) {
-      const incomplete = { ...settings };
-      delete incomplete[missing];
-      const result = spawnSync(launcher, [], {
+test("standalone Release origin requires explicit settings, resumes and restarts", async (t) => {
+  const { home, env, file } = fixture(t);
+  const dir = join(home, "Origin package");
+  execFileSync("sh", ["mac/package-origin.sh", dir], { stdio: "inherit" });
+  await t.test(
+    "exercise the packaged executable",
+    { timeout: 120000 },
+    async (t) => {
+      const launcher = join(dir, "start");
+      const policy = syntheticPolicy(home);
+      const settings = { ...env, BONSAI_ACCESS: policy.file };
+      for (const missing of ["CODEX_HOME", "BONSAI_ACCESS"]) {
+        const incomplete = { ...settings };
+        delete incomplete[missing];
+        const result = spawnSync(launcher, [], {
+          cwd: home,
+          env: incomplete,
+          timeout: 3000,
+        });
+        assert.equal(result.status, 1);
+        assert.equal(result.stdout.length, 0);
+      }
+      const get = await serve(t, settings, "origin", launcher);
+      const collision = spawnSync(launcher, [], {
         cwd: home,
-        env: incomplete,
-        timeout: 3000,
+        env: { ...settings, BONSAI_PORT: String(get.port) },
+        timeout: 5000,
       });
-      assert.equal(result.status, 1);
-      assert.equal(result.stdout.length, 0);
-    }
-    const get = await serve(t, settings, "origin", launcher);
-    const collision = spawnSync(launcher, [], {
-      cwd: home,
-      env: { ...settings, BONSAI_PORT: String(get.port) },
-      timeout: 5000,
-    });
-    assert.equal(collision.status, 1);
-    assert.equal(collision.stdout.length, 0);
-    const headers = policy.identity();
-    assert.equal((await get("/data", { host: policy.host })).status, 403);
-    assert.equal(
-      (await get("/app.js", headers)).body,
-      readFileSync("dist/app.js", "utf8"),
-    );
-    await exercise(get, headers, file);
-    await stop(get, "SIGTERM");
-    const again = await serve(
-      t,
-      { ...settings, BONSAI_PORT: String(get.port) },
-      "origin",
-      launcher,
-    );
-    assert.equal(again.port, get.port);
-    assert.equal((await again("/data", { host: policy.host })).status, 403);
-    assert.match((await again("/data", headers)).body, /After resume/);
-    await stop(again, "SIGINT");
-  },
-);
+      assert.equal(collision.status, 1);
+      assert.equal(collision.stdout.length, 0);
+      const headers = policy.identity();
+      assert.equal((await get("/data", { host: policy.host })).status, 403);
+      assert.equal(
+        (await get("/app.js", headers)).body,
+        readFileSync("dist/app.js", "utf8"),
+      );
+      await exercise(get, headers, file);
+      await stop(get, "SIGTERM");
+      const again = await serve(
+        t,
+        { ...settings, BONSAI_PORT: String(get.port) },
+        "origin",
+        launcher,
+      );
+      assert.equal(again.port, get.port);
+      assert.equal((await again("/data", { host: policy.host })).status, 403);
+      assert.match((await again("/data", headers)).body, /After resume/);
+      await stop(again, "SIGINT");
+    },
+  );
+});
