@@ -7,8 +7,7 @@ case "${1:-}" in
 esac
 cd "$(dirname "$0")/.."
 sh mac/web.sh
-swift build --package-path mac --build-system native --disable-automatic-resolution \
-  --scratch-path mac/.build/release-check --enable-index-store -j 6 -c release --product Shadow
+sh mac/release.sh
 mkdir "$output"
 mkdir "$output/dist"
 cp dist/index.html dist/app.js dist/styles.css "$output/dist/"

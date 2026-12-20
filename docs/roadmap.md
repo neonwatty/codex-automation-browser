@@ -53,7 +53,7 @@ The primary checkout now has [native Git hooks and a macOS CI job](../README.md#
 
 - [x] **#9 · SQLite reliability** — Read stable, closed WAL fixtures without creating support files. Confirm cold-to-active reads, unchanged source bytes, fail-closed limits and rejection of unstable input. Keep private Node comparisons away from missing WAL support files.
 - [x] **#10 · Service readiness** — Package the [authenticated origin](../mac/README.md#standalone-authenticated-origin), verify startup, shutdown, restart, suspension recovery, fresh reads and resource use with fixtures. Keep machine-wide sleep, login registration and real device checks distinct from process tests.
-- [ ] **#11 · Private parity** — Compare the two readers with the intended labels and zone across real schedule changes. Keep results local. Reject unstable inputs and require zero ordered differences on stable samples.
+- [ ] **#11 · Private parity** — Use the [local observer](../mac/README.md#observing-a-real-schedule-change) to compare Release Swift with Node using the intended labels and zone across real schedule changes. Keep results local. Reject unstable inputs and require zero ordered differences on stable samples.
 - [ ] **#12 · Dedicated staging** — Protect synthetic data with owner-only Access before routing. Confirm signed-out and signed-in behavior, origin denials, restart, key handling and restoration of an isolated Node fallback. Verify Safari and physical-device behavior before release.
 
 ### Separate cutover decision (#13)
