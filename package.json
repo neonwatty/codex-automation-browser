@@ -11,6 +11,7 @@
     "start": "node start.js",
     "test": "node --test *.test.js reader/*.test.js",
     "live": "node start.js --live",
+    "stage": "node mac/stage.js",
     "prepare": "node scripts/install-hooks.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

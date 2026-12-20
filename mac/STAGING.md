@@ -11,9 +11,9 @@ Use a separate Cloudflare Access application, hostname, tunnel, local port, audi
 
 ## Verify and restore
 
-- Start `node mac/stage.js swift`. The two modes create new temporary fixture homes and labels, ignoring the production database and label settings. Check that an unauthenticated direct request with the staging host returns 403. Check all four resources at the edge without a session before signing in. Require the Access login flow or an explicit denial.
+- Start `npm run stage -- swift`. The two modes create new temporary fixture homes and labels, ignoring the production database and label settings. Check that an unauthenticated direct request with the staging host returns 403. Check all four resources at the edge without a session before signing in. Require the Access login flow or an explicit denial.
 - Sign in as the owner and verify the **Bonsai staging swift** project, directory refresh and asset loading. Check a staging-configured native build separately. Keep credentials, browser assertions and real automation names out of evidence.
-- Stop the isolated connector before switching backends. Stop only the staging process and wait for the listener to exit. Run `node mac/stage.js node` on the same port. This is the Node reference with a staging-only authorization check. Verify direct denial before reconnecting, then repeat edge checks and confirm **Bonsai staging node**. Repeat with Swift and confirm the original marker.
+- Stop the isolated connector before switching backends. Stop only the staging process and wait for the listener to exit. Run `npm run stage -- node` on the same port. This is the Node reference with a staging-only authorization check. Verify direct denial before reconnecting, then repeat edge checks and confirm **Bonsai staging node**. Repeat with Swift and confirm the original marker.
 - Stop the connector first on any discrepancy or when the rehearsal ends. Stop the staging launcher next. Keep the hostname protected while DNS exists. Revoke or remove only staging resources during approved teardown. An offline tunnel cannot serve the application.
 
 Run `npm run check:mac` to repeat the local fixture rehearsal. A successful fixture test cannot establish edge policy, a real owner session, physical-device behavior, live key rotation or production rollback. These are separate release gates.
