@@ -4,16 +4,7 @@ import os
 
 /// An opt-in history for the operator of one origin process. Never retain a request.
 public final class RequestDiagnostics: Sendable {
-  private struct Entry: Encodable, Sendable {
-    let startedAtMs: Int64
-    let durationMs: Double
-    let status: Int
-    let client: String
-    let trigger: String
-    let build: Int?
-  }
-
-  private let history = OSAllocatedUnfairLock(initialState: [Entry]())
+  private let history = OSAllocatedUnfairLock(initialState: [DiagnosticEntry]())
 
   public init() {}
 
@@ -35,7 +26,7 @@ public final class RequestDiagnostics: Sendable {
     let validBuild =
       source == "ios" && number.map { (1...9999).contains($0) && String($0) == build } == true
     let time = elapsed.components
-    let entry = Entry(
+    let entry = DiagnosticEntry(
       startedAtMs: Int64(start.timeIntervalSince1970 * 1000),
       durationMs: Double(time.seconds) * 1000 + Double(time.attoseconds) / 1e15,
       status: status, client: source, trigger: action, build: validBuild ? number : nil)
@@ -49,5 +40,29 @@ public final class RequestDiagnostics: Sendable {
   public func snapshot() throws -> Data {
     let entries = history.withLock { $0 }
     return try JSONEncoder().encode(entries)
+  }
+}
+
+private struct DiagnosticEntry: Encodable, Sendable {
+  let startedAtMs: Int64
+  let durationMs: Double
+  let status: Int
+  let client: String
+  let trigger: String
+  let build: Int?
+
+  // Require explicit opt-in for every field that leaves the process.
+  private enum CodingKeys: String, CodingKey {
+    case startedAtMs, durationMs, status, client, trigger, build
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var fields = encoder.container(keyedBy: CodingKeys.self)
+    try fields.encode(startedAtMs, forKey: .startedAtMs)
+    try fields.encode(durationMs, forKey: .durationMs)
+    try fields.encode(status, forKey: .status)
+    try fields.encode(client, forKey: .client)
+    try fields.encode(trigger, forKey: .trigger)
+    try fields.encodeIfPresent(build, forKey: .build)
   }
 }
