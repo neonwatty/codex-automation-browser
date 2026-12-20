@@ -2,7 +2,7 @@
 
 Bonsai helps people answer three questions from a phone. What runs next for a project? Which automations need attention? What happened on the last recorded run?
 
-**Delivery order** — Integration and Swift diagnostics (#7) are merged. Fixture checks cover parity, authentication and recovery (#8). Complete private verification before considering a separately approved cutover (#9). Write-back follows that decision, then iOS UX and event integrations.
+**Delivery order** — Integration and Swift diagnostics (#7) are merged. Fixture checks cover parity, authentication and recovery (#8). Complete reliability, service, private parity and staging checks (#9–12) before considering a separately approved cutover (#13). Write-back follows that decision, then iOS UX and event integrations.
 
 **Node remains the primary read-only service**, comparison reference and rollback option. Limit backend changes there to maintenance. New backend features belong in Swift. Merging #7 and #8 leaves production unchanged.
 
@@ -49,11 +49,14 @@ The primary checkout now has [native Git hooks and a macOS CI job](../README.md#
 - [x] Exercise database contention, incompatible schema, recovery on the next read and watcher replacement. Fail visibly without writes, stale data or a sample fallback.
 - [x] Verify synthetic owner access and denials on every resource. Rehearse policy changes, key rotation, restart and restoration on the same isolated port. Stop before any deployment or traffic change. Revert a regressing PR and repeat its checks.
 
-### Separate pre-cutover checks and cutover decision (#9)
+### Pre-cutover work
 
-- [ ] Resolve cold-start availability before routing. On a closed WAL fixture with missing support files, Swift returned 503 until the writer reopened the database. The comparison now declines that input before Node can initialize the files. An unavailable sample cannot establish parity.
-- [ ] With approval, repeat private comparisons across real schedule changes, sleep and wake. Check menu start, stop, quit, relaunch, login registration and removal, resource use and privacy. Display client health only when measured.
-- [ ] In approved staging, verify signed-out login, owner access from Safari and the native app, denials, actual key rotation, restart and a rehearsed return to Node. Record evidence separately from fixture results.
+- [x] **#9 · SQLite reliability** — Read stable, closed WAL fixtures without creating support files. Confirm cold-to-active reads, unchanged source bytes, fail-closed limits and rejection of unstable input. Keep private Node comparisons away from missing WAL support files.
+- [ ] **#10 · Service readiness** — Package the authenticated origin, verify startup, shutdown, restart, suspension recovery, fresh reads and resource use with fixtures. Keep machine-wide sleep, login registration and real device checks distinct from process tests.
+- [ ] **#11 · Private parity** — Compare the two readers with the intended labels and zone across real schedule changes. Keep results local. Reject unstable inputs and require zero ordered differences on stable samples.
+- [ ] **#12 · Dedicated staging** — Protect synthetic data with owner-only Access before routing. Confirm signed-out and signed-in behavior, origin denials, restart, key handling and restoration of an isolated Node fallback. Verify Safari and physical-device behavior before release.
+
+### Separate cutover decision (#13)
 
 **Cutover gate** — Obtain explicit approval before changing routing. Never route to a preview or menu listener. On access, freshness, parity or availability regression, immediately restore the known-good Node route and repeat authorized and denied reads. Keep Node available until rollback is proven.
 
