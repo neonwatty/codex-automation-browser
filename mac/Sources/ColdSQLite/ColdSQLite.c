@@ -113,5 +113,21 @@ int bonsai_open_threads(const char *path, sqlite3 **db) {
     if (pthread_once(&once, registerVFS) != 0) return SQLITE_CANTOPEN;
     if (registration != SQLITE_OK) return registration;
     int flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_PRIVATECACHE | SQLITE_OPEN_NOFOLLOW;
-    return sqlite3_open_v2(path, db, flags, coldVFS.zName);
+    int rc = sqlite3_open_v2(path, db, flags, coldVFS.zName);
+    if (rc != SQLITE_OK) return rc;
+
+    // Inspect the original format through the same Unix handle. Closing a
+    // separate descriptor can drop another reader's process-wide locks.
+    sqlite3_file *file = NULL;
+    rc = sqlite3_file_control(*db, "main", SQLITE_FCNTL_FILE_POINTER, &file);
+    if (rc != SQLITE_OK || !file || file->pMethods != &methods) return SQLITE_CANTOPEN;
+    ColdFile *cold = (ColdFile *)file;
+    sqlite3_file *f = source(file);
+    unsigned char format[2];
+    cold->remaining -= sizeof(format);
+    rc = f->pMethods->xRead(f, format, sizeof(format), 18);
+    if (rc != SQLITE_OK) return rc;
+    if (format[0] == 1 && format[1] == 1) return SQLITE_DONE;
+    if (format[0] != 2 || format[1] != 2) return SQLITE_NOTADB;
+    return SQLITE_OK;
 }

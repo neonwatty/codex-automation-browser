@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  readFileSync,
+  statSync,
+  truncateSync,
+} from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
@@ -92,3 +98,32 @@ function installOverBudgetScan(path, home) {
   `);
   inventory.close();
 }
+
+test("inactive rollback journals keep their normal read-only grouping", async (t) => {
+  const { home, env } = fixture(t);
+  const path = join(home, "state_5.sqlite");
+  const policy = syntheticPolicy(home);
+  const get = await serve(t, { ...env, BONSAI_ACCESS: policy.file }, "origin");
+  for (const mode of ["PERSIST", "TRUNCATE"]) {
+    const writer = new DatabaseSync(path);
+    writer.exec(`
+      PRAGMA journal_mode=${mode};
+      CREATE TABLE IF NOT EXISTS threads(id TEXT PRIMARY KEY,cwd TEXT);
+      INSERT OR REPLACE INTO threads VALUES ('secret-chat','/secret/${mode}');
+    `);
+    writer.close();
+    truncateSync(path, 65 * 1024 * 1024);
+    assert.ok(existsSync(path + "-journal"));
+    const expected = readLocal({
+      home,
+      zone: env.BONSAI_ZONE,
+      labels: JSON.parse(readFileSync(env.BONSAI_LABELS)),
+    }).tasks;
+    assert.ok(expected.some((task) => task.repo === mode));
+    const before = await digest(path + "-journal");
+    const result = await get("/data", policy.identity());
+    assert.equal(result.status, 200);
+    assert.deepEqual(JSON.parse(result.body).tasks, expected);
+    assert.equal(await digest(path + "-journal"), before);
+  }
+});

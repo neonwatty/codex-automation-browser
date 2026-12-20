@@ -43,7 +43,6 @@ enum ColdDatabase {
   ) throws -> T? {
     guard try !hasWAL(path), let original = try fileState(path), original.st_size > imageLimit
     else { return nil }
-    try unchanged(path, original)
     let file = URL(fileURLWithPath: path)
     // Foundation can shorten a resolved /private/var path back to /var.
     // Resolve the parent with POSIX and keep NOFOLLOW on the final component.
@@ -55,6 +54,8 @@ enum ColdDatabase {
     var handle: OpaquePointer?
     let result = bonsai_open_threads(source, &handle)
     defer { sqlite3_close(handle) }
+    if result == SQLITE_DONE { return nil }
+    try unchanged(path, original)
     let setup = """
       PRAGMA query_only=ON; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-2048;
       PRAGMA trusted_schema=OFF; BEGIN
