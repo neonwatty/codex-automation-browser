@@ -11,7 +11,7 @@
           let task = Automation(
             key: "1", name: "Check", project: "Orchard", workflows: ["Issues"],
             nextRun: "", schedule: "Weekly", status: "Paused", runs: [])
-          return Inventory(tasks: [task], label: "Read \(reads)", zone: "UTC")
+          return Inventory(tasks: [task], label: "Read \(reads)")
         }
       }
       guard arguments.contains("--local"),

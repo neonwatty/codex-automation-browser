@@ -33,3 +33,6 @@ DerivedData/
 *.mobileprovision
 *.p12
 *.p8
+
+# Versioned local development tools
+/.tools/

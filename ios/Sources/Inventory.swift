@@ -1,7 +1,6 @@
 struct Inventory: Decodable {
   let tasks: [Automation]
   let label: String
-  let zone: String
 
   func groups(byType: Bool) -> [String: [Automation]] {
     var groups: [String: [Automation]] = [:]

@@ -2,7 +2,9 @@
 
 Bonsai helps people answer three questions from a phone. What runs next for a project? Which automations need attention? What happened on the last recorded run?
 
-**Next milestone** — Preserve the internal beta, identify web and iPhone refreshes on the Mac, and improve browsing while Swift runs alongside Node in tests. **Node remains the primary read-only service.** A backend switch and write access each require their own release decision.
+**Delivery order** — Complete codebase integration, request logging, Swift production parity and write-back in that order. Then improve the iOS experience and add event integrations last.
+
+**Next milestone** — Integrate the shared package and Mac companion while preserving Bonsai build 2. **Node remains the primary read-only service.** A backend switch and write access each require their own release decision.
 
 ## First audit
 
@@ -10,42 +12,37 @@ The audit compared repository history, pending changes, source, test definitions
 
 - **Web and Node, previously deployed.** The protected pilot served fresh Codex metadata through Cloudflare Access and Tunnel. Projects opens first. Types groups workflows across projects. Tasks, Agenda and Results support drill-down. Visible pages refresh automatically and on return. The development preview lacks the private origin's authentication.
 - **iOS, internal TestFlight only.** Bonsai 0.1.0 (2) with the Original Eclipse artwork was distributed internally. Earlier simulator checks covered authenticated reads and both refresh controls on Projects and Types. Access and tunnel activity corroborated device use. Aggregate counters cannot identify a particular gesture or client.
-- **Source, inspected locally.** Both checkouts share a committed base with the native prototype. They have overlapping uncommitted iOS, validation and CI changes. The primary contains build 2. The companion still declares Flywheel build 1 and replaces local iOS models with a shared package. Distribution does not establish a reproducible source checkpoint.
+- **Source, inspected locally.** Both checkouts share a committed base with the native prototype. At the initial audit they had overlapping uncommitted iOS, validation and CI changes. The primary contains build 2. The companion still declares Flywheel build 1 and replaces local iOS models with a shared package. Distribution does not establish a reproducible source checkpoint.
 - **Swift, local prototype.** The menu app, read-only SQLite reader, HTTP service, change monitor and shared models exist in the companion checkout. Earlier web, Swift, integration and simulator suites, Mac packaging and unsigned iOS archive checks passed there. A private comparison found no payload differences in one sample. Origin authentication used synthetic identities.
 - **Write-back, isolated experiments only.** A loaded Desktop worker used native tools to create, resume, reschedule, pause and delete disposable project automations. Reactivating an exhausted one-time schedule preserved identity and history. Independent reads confirmed changes. No product write interface has shipped.
 
-## P0 — Protect the baseline
+## 1. Codebase integration
 
 **Product and engineering manager** owns sequencing, acceptance evidence and release recommendations. **iOS and UX** owns the beta and device experience. **Mac and shared core** owns service parity and diagnostics with the **web** maintainer. **Write-back** owns isolated reliability work. The **project maintainer** owns Swift tooling, Codex project organization and release approvals.
 
-- [ ] **Checkpoint separately.** Each owner inventories tracked and untracked work, excludes private configuration, generated output and signing material, and records checks and gaps. Preserve two independently recoverable source revisions before integrating. Review the beta revision against the distributed build. Keep the existing workstreams open. Record the revision, checks, exceptions and fallback for each release without publishing private data.
+- [x] **Checkpoint separately.** Preserved independent local revisions of the iOS beta and companion after verifying each branch with fixture data and unsigned archives. Record the revision, checks, exceptions and fallback for each release without publishing private data.
 - [ ] **Integrate in reviewable steps.** Start from the Bonsai checkpoint. Bring over shared models and Mac code, then adapt iOS imports and remove duplicate models. Reconcile project generation, simulator selection, asset allowlists, privacy manifest, release preflight, tests and CI explicitly. Preserve Bonsai artwork, registered identity, callback and build sequence. Verify landscape sign-in and refresh tests still run.
 - [ ] **Prove recovery.** Rebuild from a clean checkout with fixtures and run the checks below. Compare inventory decoding, grouping, ordering and status counts in both clients. If a step regresses, revert that step and retest the two checkpoints separately.
-- [ ] **Rename last.** The maintainer can organize the existing project under Bonsai now. Defer repository and local directory renames until integration is green and both worktrees are safe. With approval, rename the remote first, update remotes, documentation and CI references, then coordinate local moves and project associations separately. Verify worktrees, hooks, service references and a clean build after each step. Restore prior names and references on failure. Keep app identifiers stable.
+- [ ] **Rename the remote after integration.** The local project is already organized under Bonsai. With approval, rename the GitHub repository after integration is green, then update remotes, documentation and CI references. Verify worktrees, hooks, service references and a clean build after each step. Restore prior names and references on failure. Keep app identifiers stable.
 
 ### Engineering gates
 
 The primary checkout now has [native Git hooks and a macOS CI job](../README.md#swift-checks). Local verification passed on the primary checkout. Hosted CI and integration with the Mac companion remain open.
 
 - [x] **Pre-commit** — Check staged whitespace, private filenames, file size, formatting and lint. A disposable Git fixture verified partial staging, a bad index with a clean working copy, 300 versus 301 physical lines and 60 versus 61 lines of Swift function body code.
-- [ ] **Swift** — Strict swift-format and SwiftLint cover the current iOS app and tests. SwiftLint analysis checked all 12 app sources and caught an unused fixture. Extend analysis to the shared package and Mac service during integration. Review runtime entry points and justify narrow exclusions.
+- [ ] **Swift** — Strict swift-format and SwiftLint cover the current iOS app and tests. SwiftLint analysis checked all 12 app sources and caught an unused fixture. Strict Periphery checks cover Debug with tests and Release without tests. Extend analysis to the shared package and Mac service during integration. Review runtime entry points and justify narrow exclusions.
 - [ ] **Pre-push and CI** — The primary Mac hook passed the full web check, both Knip modes, native checks, unsigned fixture archive, simulator unit and UI tests. CI includes the hook regression fixtures. Confirm results on Node 22 and 24 and macOS, pin tools, then integrate package tests, Mac build, synthetic HTTP and parity checks. Require passing CI for integration even when hooks are bypassed. Use no live data or credentials.
 
-## P1 — Make refreshes observable and browsing easier
+## 2. Request logging
 
-These tasks can proceed independently after checkpoints. Neither requires switching origins.
+After integration passes, verify individual refreshes on the current Node service.
 
 - [ ] **Mac and web** — Add bounded, local-only diagnostics to the authenticated Node service first. Record precise time, client category, build and refresh trigger when known, response status and duration. Test what survives the tunnel with the existing beta. Label ambiguous traffic unknown. Add explicit client hints on the next web and iOS releases. Never use hints for authorization.
 - [ ] **Mac and web** — Compare two spaced phone pulls, a toolbar tap and a web automatic refresh against individual entries. Test a failed read, missing hints, rotation and logging failure. Reads must still work. Exclude raw headers, credentials, addresses, identities, queries and inventory. Decide retention before enabling logging. Seven days is a proposed maximum.
-- [ ] **iOS and UX** — Keep Projects first and Types one tap away. Search by automation and group, use filter sheets with cancel, and show scheduled, paused and missing-next-run counts. Test paused-only groups and tasks spanning types. An active task without a next run needs an explanation before calling it complete.
-- [ ] **iOS and UX** — Lead details with status, next run, schedule and latest recorded result. Collapse history and technical fields. Show relative and exact times. Never infer job success from archive status or invent future occurrences. Confirm back navigation preserves search and filters.
-- [ ] **iOS and web** — Test on a physical phone over cellular and in Safari. Check large text, VoiceOver, dark mode and reduced motion. Pull and tap on both native tabs. Each completed action advances the update time once. Overlapping requests coalesce. Temporary failure retains stale data with retry. Expired native access clears data and prompts sign-in. Verify web foreground refresh after a scheduled run and sleep.
 
-**Beta gate** — Require green checks, unsigned rehearsal, signed archive validation, a higher build number and approval for internal distribution. Confirm upgrade, login, refresh and disconnect on device before widening access. On regression stop distribution, use the last working eligible beta or rebuild its checkpoint with a higher number, and keep the web reader available.
+## 3. Swift production parity
 
-## P1 — Qualify the Swift service in parallel
-
-**Mac and shared core** owns these checks after integration. Keep the menu listener local. Only the separately authenticated origin is a routing candidate.
+**Mac and shared core** owns these checks after request logging is verified. Compare Swift diagnostics with the Node baseline. Keep the menu listener local. Only the separately authenticated origin is a routing candidate.
 
 - [ ] Repeat full ordered payload comparisons against Node at a common clock, time zone and label set across real schedule changes and sleep cycles. Discard comparisons if the source changed mid-read. Require zero differences on stable input. Test missing metadata, daylight saving, database contention, changing schemas and fresh reads. Incompatible data must fail visibly without writes or sample fallback.
 - [ ] Exercise start, stop, quit, relaunch, sleep, wake, restart and optional login registration and removal. Check watcher recovery, resource use and diagnostics privacy. Show service health and last sync by client only when measured.
@@ -53,9 +50,9 @@ These tasks can proceed independently after checkpoints. Neither requires switch
 
 **Cutover gate** — Record parity, availability and access results, rehearse restoring Node and obtain explicit routing approval. Never route traffic to a preview or menu listener. On access, freshness, parity or availability regression, restore the known-good Node route immediately and repeat authorized and denied reads. Keep Node available until rollback is proven.
 
-## P2 — Prove write-back safety before adding controls
+## 4. Write-back
 
-**Write-back** can continue isolated research independently. Product integration depends on a trusted companion and separate authorization for changes.
+The **write-back** team starts after Swift production parity is verified. Product integration depends on a trusted companion and separate authorization for changes.
 
 Earlier duplicate submissions, including concurrent ones, produced one mutation in a single worker. Lost receipts, delayed completion and caller restart after submission recovered without resending. These results do not guarantee idempotency. After Desktop restarted, a queued request waited until the worker opened. Desktop itself could wake it in the background. No supported standalone wake was demonstrated.
 
@@ -66,8 +63,24 @@ Earlier duplicate submissions, including concurrent ones, produced one mutation 
 
 **Write release gate** — Keep controls disabled until recovery and independent verification pass. If results diverge, disable new submissions, reconcile outstanding requests and retain read-only access. Never automatically reverse a completed mutation.
 
+## 5. iOS UX
+
+Begin the broader redesign after write-back passes its release gate.
+
+- [ ] **iOS and UX** — Keep Projects first and Types one tap away. Search by automation and group, use filter sheets with cancel, and show scheduled, paused and missing-next-run counts. Test paused-only groups and tasks spanning types. An active task without a next run needs an explanation before calling it complete.
+- [ ] **iOS and UX** — Lead details with status, next run, schedule and latest recorded result. Collapse history and technical fields. Show relative and exact times. Never infer job success from archive status or invent future occurrences. Confirm back navigation preserves search and filters.
+- [ ] **iOS and web** — Test on a physical phone over cellular and in Safari. Check large text, VoiceOver, dark mode and reduced motion. Pull and tap on both native tabs. Each completed action advances the update time once. Overlapping requests coalesce. Temporary failure retains stale data with retry. Expired native access clears data and prompts sign-in. Verify web foreground refresh after a scheduled run and sleep.
+
+**Beta gate** — Require green checks, unsigned rehearsal, signed archive validation, a higher build number and approval for internal distribution. Confirm upgrade, login, refresh and disconnect on device before widening access. On regression stop distribution, use the last working eligible beta or rebuild its checkpoint with a higher number, and keep the web reader available.
+
+## 6. Event integrations
+
+After the iOS redesign, evaluate GitHub, Dependabot and Sentry events. Workflow labels do not connect external services.
+
+- [ ] **Product owner** — Define permissions, deduplication and whether an event can trigger work before connecting a source.
+
 ## Deferred decisions and exclusions
 
 - The product owner should confirm log retention and whether explicit handoff is acceptable for the first write pilot. Unattended cold start remains open.
-- Defer favorites, notifications, run-now actions, instruction editing and external event triggers. Workflow labels do not connect external services. Before adding GitHub, Dependabot or Sentry events, the product owner must define permissions, deduplication and whether an event can trigger work.
+- Defer favorites, notifications, run-now actions, and instruction editing.
 - Keep the reader Codex-only and metadata-only. Exclude prompts, transcripts, a hosted inventory replica, direct storage edits and scheduled polling for write requests.

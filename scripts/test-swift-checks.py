@@ -27,7 +27,8 @@ def setup():
     Path("scripts").mkdir()
     Path("ios/Sources").mkdir(parents=True)
     Path("node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
-    for name in ["package.json", ".swiftlint.yml", "scripts/check-swift.py", "scripts/guard.js"]:
+    for name in ["package.json", ".swiftlint.yml", "scripts/check-swift.py",
+                 "scripts/check-syntax.py", "scripts/guard.js"]:
         shutil.copy2(ROOT / name, name)
     shutil.copytree(ROOT / ".githooks", ".githooks")
     Path(".gitignore").write_text("node_modules/\n")
@@ -48,6 +49,23 @@ def check_staged(file, staged, working, failure=None):
         sys.exit("The hook changed the staged or unstaged content.")
 
 
+def check_periphery():
+    # Only copy public source inputs. Leave signing and local configuration behind.
+    ios = Path("ios")
+    for directory in ["Sources", "Tests", "UITests", "Assets.xcassets"]:
+        shutil.copytree(ROOT / ios / directory, ios / directory, dirs_exist_ok=True)
+    for name in ["Info.plist", "Defaults.xcconfig", "PrivacyInfo.xcprivacy", "project.yml"]:
+        shutil.copy2(ROOT / ios / name, ios / name)
+    (ios / "Sources/OnlyForTests.swift").write_text("func testOnlyValue() -> Int { 42 }\n")
+    (ios / "Tests/ReachabilityTests.swift").write_text(
+        "import Testing\n@testable import AutomationBrowser\n"
+        "@Test func testFixture() { #expect(testOnlyValue() == 42) }\n"
+    )
+    script = ROOT / "scripts/periphery.py"
+    run(sys.executable, script, "debug")
+    run(sys.executable, script, "production", failure="Unused function 'testOnlyValue()'")
+
+
 def main():
     # Hooks can export paths to the calling repository. Keep the fixture isolated.
     local_vars = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True)
@@ -57,6 +75,15 @@ def main():
         os.chdir(folder)
         try:
             setup()
+            config = Path("ios/Signing.local.xcconfig")
+            check_staged(config, "fixture\n", "unstaged\n", "private local data")
+            run("git", "rm", "-fq", config)
+            helper = Path("scripts/fixture.py")
+            check_staged(helper, "if :\n", "pass\n", "SyntaxError")
+            run("git", "rm", "-fq", helper)
+            shell = Path("scripts/fixture.sh")
+            check_staged(shell, "if then\n", "true\n", "Invalid shell syntax")
+            run("git", "rm", "-fq", shell)
             file = Path("ios/Sources/Example.swift")
             bad = "func broken(  ){}\n"
             good = "func valid() {}\n"
@@ -66,9 +93,11 @@ def main():
             check_staged(file, bad, good, "[Spacing]")
             file.write_text("func uncalledExample() {}\n")
             run(sys.executable, "scripts/check-swift.py", failure="unused_declaration")
+            run("git", "rm", "-fq", file)
+            check_periphery()
         finally:
             os.chdir(ROOT)
-    print("Swift hook and unused declaration fixtures passed.")
+    print("Staging, SwiftLint and Periphery test-only reference fixtures passed.")
 
 
 if __name__ == "__main__":

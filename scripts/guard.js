@@ -12,7 +12,7 @@ const catalogMetadata = new Set([
   "ios/Assets.xcassets/Bonsai.imageset/Contents.json",
 ]);
 const personal =
-  /(^|\/)(?:private|snapshots?|\.codex|\.cloudflared|[^/]+\.xcarchive|[^/]+\.xcresult)(\/|\.|$)|(^|\/)\.env|\.(?:sqlite\d*|db)(?:-.*)?$|\.(?:toml|pem|key|jsonl?|log|p8|p12|ipa|mobileprovision|local\.xcconfig)$/i;
+  /(^|\/)(?:\.tools|\.build|DerivedData|[^/]+\.xcodeproj|private|snapshots?|\.codex|\.cloudflared|[^/]+\.xcarchive|[^/]+\.xcresult)(\/|\.|$)|(^|\/)\.env|\.(?:sqlite\d*|db)(?:-.*)?$|\.(?:toml|pem|key|jsonl?|log|p8|p12|ipa|mobileprovision|local\.xcconfig)$/i;
 for (const file of files.split("\0")) {
   if (!file || file === "package-lock.json" || (!staged && !existsSync(file)))
     continue;
