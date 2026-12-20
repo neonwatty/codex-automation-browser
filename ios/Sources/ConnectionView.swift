@@ -6,12 +6,19 @@ struct ConnectionView: View {
   @Environment(\.webAuthenticationSession) private var login
 
   var body: some View {
+    ViewThatFits(in: .vertical) {
+      signIn
+      ScrollView { signIn.frame(maxWidth: .infinity) }
+    }
+  }
+
+  private var signIn: some View {
     VStack(spacing: 24) {
-      Image(systemName: "square.stack.3d.up.fill")
-        .font(.largeTitle)
-        .foregroundStyle(.teal)
-        .accessibilityHidden(true)
-      Text("Automations").font(.largeTitle.bold())
+      Image(decorative: "Bonsai")
+        .resizable()
+        .frame(width: 84, height: 84)
+        .clipShape(.rect(cornerRadius: 19, style: .continuous))
+      Text("Bonsai").font(.largeTitle.bold())
       Text("Browse schedules and recent runs from your Mac.")
         .foregroundStyle(.secondary)
       if let message = store.message {

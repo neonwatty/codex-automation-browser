@@ -1,6 +1,8 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+// WebAuthenticationSession requires both SwiftUI and AuthenticationServices.
+// swiftlint:disable:next unused_import
 import SwiftUI
 
 @MainActor
@@ -61,7 +63,7 @@ final class AccessClient {
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.httpBody = try JSONSerialization.data(withJSONObject: [
-      "client_name": "Automation Browser iOS",
+      "client_name": "Bonsai",
       "redirect_uris": [Self.callback],
       "token_endpoint_auth_method": "none",
       "grant_types": ["authorization_code"],

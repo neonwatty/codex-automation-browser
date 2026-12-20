@@ -1,13 +1,26 @@
 import AuthenticationServices
+// WebAuthenticationSession requires both SwiftUI and AuthenticationServices.
+// swiftlint:disable:next unused_import
 import SwiftUI
 
 @Observable @MainActor
 final class BrowserStore {
-  private let client = AccessClient()
-  var inventory: Inventory?
-  var loading = false
-  var message: String?
-  var local = false
+  private let client: AccessClient
+  private(set) var inventory: Inventory?
+  private(set) var updatedAt: Date?
+  private(set) var loading = false
+  private(set) var message: String?
+
+  init(client: AccessClient = AccessClient()) {
+    self.client = client
+  }
+
+  #if DEBUG && targetEnvironment(simulator)
+    var simulatorRead: (() async throws -> Inventory)?
+    var local: Bool { simulatorRead != nil }
+  #else
+    var local: Bool { false }
+  #endif
 
   func load(login: WebAuthenticationSession? = nil) async {
     guard !loading else { return }
@@ -15,15 +28,8 @@ final class BrowserStore {
     loading = true
     defer { loading = false }
     do {
-      #if DEBUG && targetEnvironment(simulator)
-        if local, let url = URL(string: "http://127.0.0.1:4319/data") {
-          inventory = try JSONDecoder().decode(
-            Inventory.self, from: await Transport().data(URLRequest(url: url)))
-          return
-        }
-      #endif
-      if let login { try await client.authenticate(login) }
-      inventory = try await client.inventory()
+      inventory = try await read(login: login)
+      updatedAt = .now
     } catch Transport.Failure.access {
       signOut()
       message =
@@ -35,9 +41,18 @@ final class BrowserStore {
     }
   }
 
+  private func read(login: WebAuthenticationSession?) async throws -> Inventory {
+    #if DEBUG && targetEnvironment(simulator)
+      if let simulatorRead { return try await simulatorRead() }
+    #endif
+    if let login { try await client.authenticate(login) }
+    return try await client.inventory()
+  }
+
   func signOut() {
     client.disconnect()
     inventory = nil
+    updatedAt = nil
     message = nil
   }
 }

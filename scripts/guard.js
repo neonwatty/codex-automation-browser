@@ -6,12 +6,21 @@ const staged = process.argv.includes("--staged");
 const files = staged
   ? git("diff", "--cached", "--name-only", "--diff-filter=ACMRT", "-z")
   : git("ls-files", "--cached", "--others", "--exclude-standard", "-z");
+const catalogMetadata = new Set([
+  "ios/Assets.xcassets/Contents.json",
+  "ios/Assets.xcassets/AppIcon.appiconset/Contents.json",
+  "ios/Assets.xcassets/Bonsai.imageset/Contents.json",
+]);
 const personal =
-  /(^|\/)(?:private|snapshots?|\.codex|\.cloudflared)(\/|\.|$)|(^|\/)\.env|\.(?:sqlite\d*|db)(?:-.*)?$|\.(?:toml|pem|key|jsonl?|log)$/i;
+  /(^|\/)(?:\.tools|\.build|DerivedData|[^/]+\.xcodeproj|private|snapshots?|\.codex|\.cloudflared|[^/]+\.xcarchive|[^/]+\.xcresult)(\/|\.|$)|(^|\/)\.env|\.(?:sqlite\d*|db)(?:-.*)?$|\.(?:toml|pem|key|jsonl?|log|p8|p12|ipa|mobileprovision|local\.xcconfig)$/i;
 for (const file of files.split("\0")) {
   if (!file || file === "package-lock.json" || (!staged && !existsSync(file)))
     continue;
-  if (personal.test(file) && file !== "package.json") {
+  if (
+    personal.test(file) &&
+    file !== "package.json" &&
+    !catalogMetadata.has(file)
+  ) {
     console.error(
       file + " may contain private local data. Keep it outside the repository.",
     );

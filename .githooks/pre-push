@@ -1,3 +1,8 @@
 #!/bin/sh
 set -eu
 npm run check
+if [ "$(uname -s)" = Darwin ]; then
+  npm run check:swift
+else
+  echo "Swift checks require macOS and run in the iOS CI job."
+fi

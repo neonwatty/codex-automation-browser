@@ -22,3 +22,17 @@ dist/
 
 *.xcodeproj/
 DerivedData/
+
+# Only these asset catalog descriptors belong in source control.
+!/ios/Assets.xcassets/Contents.json
+!/ios/Assets.xcassets/AppIcon.appiconset/Contents.json
+!/ios/Assets.xcassets/Bonsai.imageset/Contents.json
+*.xcarchive/
+*.xcresult/
+*.ipa
+*.mobileprovision
+*.p12
+*.p8
+
+# Versioned local development tools
+/.tools/

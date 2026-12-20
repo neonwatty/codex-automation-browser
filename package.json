@@ -20,8 +20,12 @@
     "lint": "npm run guard && npm run lint:js && npm run lint:css",
     "knip": "knip --no-progress",
     "knip:production": "knip --production --no-progress",
-    "check:staged": "git diff --cached --check && node scripts/guard.js --staged && lint-staged",
-    "check": "npm run format:check && npm run lint && npm test && npm run knip && npm run knip:production"
+    "setup:periphery": "sh scripts/setup-periphery.sh",
+    "periphery": "python3 scripts/periphery.py debug",
+    "periphery:production": "python3 scripts/periphery.py production",
+    "check:swift": "python3 scripts/periphery.py && python3 scripts/check-swift.py",
+    "check:staged": "git diff --cached --check && node scripts/guard.js --staged && python3 scripts/check-syntax.py --staged && lint-staged --hide-unstaged",
+    "check": "python3 scripts/check-syntax.py && npm run format:check && npm run lint && npm test && npm run knip && npm run knip:production"
   },
   "dependencies": {
     "esbuild": "0.28.2",
@@ -39,6 +43,7 @@
     "stylelint-config-standard": "41.1.0"
   },
   "lint-staged": {
+    "*.swift": "python3 scripts/check-swift.py --lint",
     "*.js": [
       "eslint --max-warnings 0",
       "prettier --check"
