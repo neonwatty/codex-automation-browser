@@ -67,6 +67,12 @@ node mac/compare.js --private
 
 This uses the existing Node reader directly without contacting a server. Both readers receive the same clock, zone and optional labels. The Swift payload travels over an inherited pipe. The runner compares all fields and array order, ignoring JSON object key order. It rereads the Node inventory and the original labels file to detect changed input. If either differs, discard the sample. These checks cannot detect a change that reverses between reads. Only totals and mismatch counts are printed. A read error, changing source or difference exits nonzero. No snapshots are written. Never redirect raw inventory into repository files or CI.
 
+### Observing a real schedule change
+
+After explicit approval, build the Release binary with `npm run check:mac`. From the repository root, set an absolute `CODEX_HOME` and the reference service's `BONSAI_ZONE` and `BONSAI_LABELS` if configured. Run `node mac/observe.js --private 45 180` for up to 45 samples spaced three minutes apart. Use 3–120 attempts and 1–600 seconds between attempts. Keep the checkout and build unchanged during the observation.
+
+The observer compares the Release reader to Node. It requires three or more stable matches spanning a change to a common task's displayed next or last run time. A clock tick alone cannot pass. Between reads it retains opaque task keys and those times in memory. It discards changing inputs and stops on a difference or unavailable input. The output contains only aggregate counts and a change flag. A nonzero exit requires investigation or a new observation window. Do not trigger a task for evidence or put private results in CI, Git or PRs. CI exercises the comparison logic with isolated fixtures only.
+
 ### Fixture recovery rehearsal
 
 Run `npm run check:mac` to repeat the following on disposable databases and loopback processes. No personal account or real keys are needed.

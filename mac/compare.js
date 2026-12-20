@@ -45,7 +45,9 @@ function requireReadyWAL(file) {
   }
 }
 
-export function compare(env, readNode = readLocal) {
+export class UnstableInput extends Error {}
+
+export function compare(env, readNode = readLocal, release = false) {
   const now = Date.now();
   const zone =
     env.BONSAI_ZONE ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -59,9 +61,12 @@ export function compare(env, readNode = readLocal) {
     return readNode({ home, zone, now, labels: JSON.parse(original) });
   }
   const expected = reference();
-  const swift = spawnSync("mac/.build/debug/Shadow", ["compare"], {
+  const binary = release
+    ? "mac/.build/release-check/release/Shadow"
+    : "mac/.build/debug/Shadow";
+  const swift = spawnSync(binary, ["compare"], {
     env: {
-      ...env,
+      ...(env.BONSAI_LABELS && { BONSAI_LABELS: env.BONSAI_LABELS }),
       CODEX_HOME: home,
       BONSAI_ZONE: zone,
       BONSAI_NOW: String(now),
@@ -73,7 +78,7 @@ export function compare(env, readNode = readLocal) {
   if (swift.status !== 0) throw new Error("Swift read failed");
   const actual = JSON.parse(swift.output[3]);
   if (!isDeepStrictEqual(expected, reference()) || original !== labelsText())
-    throw new Error("Source changed during comparison");
+    throw new UnstableInput("Source changed during comparison");
   return {
     tasks: expected.tasks.length,
     runs: expected.tasks.reduce((n, task) => n + task.runs.length, 0),
@@ -81,7 +86,7 @@ export function compare(env, readNode = readLocal) {
   };
 }
 
-if (process.argv.includes("--private")) {
+if (import.meta.main && process.argv.includes("--private")) {
   try {
     const result = compare(process.env);
     console.log(result);
