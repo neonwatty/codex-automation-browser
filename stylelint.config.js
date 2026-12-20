@@ -1,4 +1,5 @@
 export default {
+  ignoreFiles: ["**/.build/**", "dist/**"],
   extends: ["stylelint-config-standard"],
   rules: {
     // Selectors with the same final element often belong to unrelated components.

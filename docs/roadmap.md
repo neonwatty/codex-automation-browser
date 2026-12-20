@@ -4,7 +4,7 @@ Bonsai helps people answer three questions from a phone. What runs next for a pr
 
 **Delivery order** — Complete codebase integration, request logging, Swift production parity and write-back in that order. Then improve the iOS experience and add event integrations last.
 
-**Next milestone** — Integrate the shared package and Mac companion while preserving Bonsai build 2. **Node remains the primary read-only service.** A backend switch and write access each require their own release decision.
+**Integration milestone** — Verify the shared package and Mac companion with Bonsai build 2, then start request logging. **Node remains the primary read-only service.** A backend switch and write access each require their own release decision.
 
 ## First audit
 
@@ -21,16 +21,16 @@ The audit compared repository history, pending changes, source, test definitions
 **Product and engineering manager** owns sequencing, acceptance evidence and release recommendations. **iOS and UX** owns the beta and device experience. **Mac and shared core** owns service parity and diagnostics with the **web** maintainer. **Write-back** owns isolated reliability work. The **project maintainer** owns Swift tooling, Codex project organization and release approvals.
 
 - [x] **Checkpoint separately.** Preserved independent local revisions of the iOS beta and companion after verifying each branch with fixture data and unsigned archives. Record the revision, checks, exceptions and fallback for each release without publishing private data.
-- [ ] **Integrate in reviewable steps.** Start from the Bonsai checkpoint. Bring over shared models and Mac code, then adapt iOS imports and remove duplicate models. Reconcile project generation, simulator selection, asset allowlists, privacy manifest, release preflight, tests and CI explicitly. Preserve Bonsai artwork, registered identity, callback and build sequence. Verify landscape sign-in and refresh tests still run.
+- [x] **Integrate in reviewable steps.** Start from the Bonsai checkpoint. Bring over shared models and Mac code, then adapt iOS imports and remove duplicate models. Reconcile project generation, simulator selection, asset allowlists, privacy manifest, release preflight, tests and CI explicitly. Preserve Bonsai artwork, registered identity, callback and build sequence. Verify landscape sign-in and refresh tests still run.
 - [ ] **Prove recovery.** Rebuild from a clean checkout with fixtures and run the checks below. Compare inventory decoding, grouping, ordering and status counts in both clients. If a step regresses, revert that step and retest the two checkpoints separately.
 - [ ] **Rename the remote after integration.** The local project is already organized under Bonsai. With approval, rename the GitHub repository after integration is green, then update remotes, documentation and CI references. Verify worktrees, hooks, service references and a clean build after each step. Restore prior names and references on failure. Keep app identifiers stable.
 
 ### Engineering gates
 
-The primary checkout now has [native Git hooks and a macOS CI job](../README.md#swift-checks). Local verification passed on the primary checkout. Hosted CI and integration with the Mac companion remain open.
+The primary checkout now has [native Git hooks and a macOS CI job](../README.md#swift-checks). Local verification passed on the primary checkout. Hosted checks passed on the baseline and shared package. The Mac integration adds synthetic parity and cross-platform reference checks.
 
 - [x] **Pre-commit** — Check staged whitespace, private filenames, file size, formatting and lint. A disposable Git fixture verified partial staging, a bad index with a clean working copy, 300 versus 301 physical lines and 60 versus 61 lines of Swift function body code.
-- [ ] **Swift** — Strict swift-format and SwiftLint cover the current iOS app and tests. SwiftLint analysis covers the app after compiling BonsaiKit and caught an unused fixture. Strict Periphery checks cover Debug with tests and Release without tests. Both scans now include the shared package. Extend the combined index to the Mac service during integration. Review runtime entry points and justify narrow exclusions.
+- [x] **Swift** — Strict swift-format and SwiftLint cover the current iOS app and tests. SwiftLint analysis covers the app after compiling BonsaiKit and caught an unused fixture. Strict Periphery checks cover Debug with tests and Release without tests. Both scans include the shared package, Mac service, command-line tool and menu app. Disposable fixtures distinguish test-only references from code used by just one app. Review runtime entry points and justify narrow exclusions.
 - [ ] **Pre-push and CI** — The primary Mac hook passed the full web check, both Knip modes, native checks, unsigned fixture archive, simulator unit and UI tests. CI includes the hook regression fixtures. Confirm results on Node 22 and 24 and macOS, pin tools, then integrate package tests, Mac build, synthetic HTTP and parity checks. Require passing CI for integration even when hooks are bypassed. Use no live data or credentials.
 
 ## 2. Request logging

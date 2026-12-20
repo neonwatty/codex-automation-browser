@@ -1,0 +1,58 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import { readLocal } from "../reader/local.js";
+
+function differences(left, right) {
+  if (isDeepStrictEqual(left, right)) return 0;
+  if (!left || !right || typeof left !== "object" || typeof right !== "object")
+    return 1;
+  if (Array.isArray(left) !== Array.isArray(right)) return 1;
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  let count = 0;
+  for (const key of keys)
+    count +=
+      Object.hasOwn(left, key) && Object.hasOwn(right, key)
+        ? differences(left[key], right[key])
+        : 1;
+  return count;
+}
+
+export function compare(env) {
+  const now = Date.now();
+  const zone =
+    env.BONSAI_ZONE ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const labels = env.BONSAI_LABELS
+    ? JSON.parse(readFileSync(env.BONSAI_LABELS, "utf8"))
+    : {};
+  const options = { home: env.CODEX_HOME, zone, labels, now };
+  const expected = readLocal(options);
+  const swift = spawnSync("mac/.build/debug/Shadow", ["compare"], {
+    env: { ...env, BONSAI_ZONE: zone, BONSAI_NOW: String(now) },
+    stdio: ["ignore", "ignore", "ignore", "pipe"],
+    maxBuffer: 128 * 1024 * 1024,
+    timeout: 30000,
+  });
+  if (swift.status !== 0) throw new Error("Swift read failed");
+  const actual = JSON.parse(swift.output[3]);
+  if (!isDeepStrictEqual(expected, readLocal(options)))
+    throw new Error("Source changed during comparison");
+  return {
+    tasks: expected.tasks.length,
+    runs: expected.tasks.reduce((n, task) => n + task.runs.length, 0),
+    mismatches: differences(expected, actual),
+  };
+}
+
+if (process.argv.includes("--private")) {
+  try {
+    const result = compare(process.env);
+    console.log(result);
+    if (result.mismatches) process.exitCode = 1;
+  } catch {
+    console.error(
+      "Comparison unavailable. Check build, input files or concurrent changes.",
+    );
+    process.exitCode = 1;
+  }
+}

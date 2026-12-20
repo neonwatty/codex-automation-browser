@@ -1,0 +1,61 @@
+# Bonsai for Mac
+
+Node remains the primary service. This checkout builds a separate menu-bar app and a command-line server. Both read local Codex metadata and serve the existing web client. Neither manages a tunnel, sends notifications, edits automations or keeps a replica. No running Node process is required by the Swift app.
+
+## Build and run
+
+Use macOS 14 or later, Xcode with Swift 6.2 or newer, and the repository's Node and npm versions. Run from the repository root. Node and esbuild bundle the existing web assets at build time.
+
+```sh
+npm ci
+sh mac/build.sh
+open mac/.build/Bonsai.app
+```
+
+This builds a local, ad hoc signed debug app. It doesn't select a signing team. The app appears in the menu bar and starts with the service stopped. Choose **Start local service**, then **Open browser**. **Refresh** performs a fresh read for the menu. The browser keeps its own existing refresh controls. **Stop** closes the listener. **Quit** exits Bonsai.
+
+**Local settings** accepts an optional port from 49152 through 65535, a time zone identifier and an absolute path to a private labels file. Leave them blank for an OS-assigned port, the system zone and inferred labels. Settings are saved in local preferences when starting. The reader uses the process's `CODEX_HOME` or defaults to `~/.codex`. Finder launches generally use the default. No label contents or inventory are saved in preferences.
+
+**Launch at login** and **Start service when Bonsai opens** are separate and off by default. Login registration uses the macOS main app service and may need approval in Login Items. Use a stable app location before enabling it. Disable it before moving or removing the app.
+
+**Trust boundary.** The menu app serves only IPv4 loopback. Other local processes can read the names, project basenames and result titles. Use a trusted Mac. Never forward this listener. The app reports only its own binding. It makes no assumptions about a separately managed tunnel.
+
+## What runs
+
+- [BonsaiKit](../Shared) is a local Swift package shared with the iOS project. It owns the Codable inventory, opaque identities, counts, project and workflow grouping, directory search, sorting and recurrence descriptions. iOS consumes the server's formatted times and schedules. GRDB and Hummingbird stay in the Mac package.
+- GRDB opens the source read-only with query-only mode and a 250 ms busy timeout. A single read transaction covers inventory and history. A separate optional lookup reads only target thread folders. Connections close before response encoding. No prompts, summaries, transcripts or parent paths are selected for display. History contains only opaque key, title, status and time.
+- Each GET or HEAD for `/` or `/data` reads afresh. Missing or incompatible inventory returns 503. There is no demo fallback. The menu tracks the last successful read and errors, coalescing changes to the SQLite directory, database and WAL. Changes confined to thread metadata or the labels file appear on the next read.
+- Hummingbird serves the same index template, bundled script and stylesheet as Node. The local handler checks the bound authority and rejects cross-site and forwarded requests. Both modes set no-store and the same browser security headers as the Node preview.
+
+To run just the local server, build first and run `mac/.build/debug/Shadow serve` from the repository root. It prints the assigned loopback address. Stop with Control-C. Optional environment settings are `BONSAI_ZONE`, `BONSAI_PORT` and `BONSAI_LABELS`. The labels file uses the [Node format](../docs/read-only-mvp.md#private-phone-pilot). Icon values must contain two alphanumeric, underscore or hyphen identifiers. Keep the file outside the checkout.
+
+## Verify alongside Node
+
+```sh
+npm run setup:periphery
+npm run check
+npm run check:swift
+```
+
+The full native check builds and verifies the Mac app, runs package and iOS tests, scans both clients together and compares synthetic SQLite fixtures with Node. For just the Mac build, service tests and synthetic comparisons run `npm run check:mac`. Tests use temporary directories and OS-assigned loopback ports. They cover the menu watcher, shutdown, history, aliases, tags, optional thread metadata, scheduling, fresh reads, HTTP protections and synthetic signed assertions. The iOS checks require XcodeGen and an installed iPhone simulator.
+
+For an optional, private comparison on the Codex Mac, run the following after building.
+
+```sh
+node mac/compare.js --private
+```
+
+This uses the existing Node reader directly without contacting a server. Both readers receive the same clock, zone and optional labels. The Swift payload travels over an inherited pipe. The runner compares all fields and array order, ignoring JSON object key order. It checks Node again to detect concurrent changes. Only totals and mismatch counts are printed. A read error, changing source or difference exits nonzero. No snapshots are written. Never redirect raw inventory into repository files or CI.
+
+## Authenticated origin and cutover criteria
+
+The [private pilot](../docs/read-only-mvp.md#private-phone-pilot) remains separate. Only the command-line `origin` mode accepts authenticated traffic, still bound to loopback. It requires `BONSAI_ACCESS` to point to a private absolute JSON file. The fields are the exact application `host`, HTTPS team `issuer`, application `audience`, `owner` email and `publicKeys` mapping key IDs to base64 DER PKCS#1 RSA public keys. No private signing key belongs here. Never commit the file. Local `serve` rejects this setting.
+
+Every origin request requires the expected host and a valid RS256 `Cf-Access-Jwt-Assertion` with matching issuer, audience array and owner, unexpired lifetime and valid issuance and not-before times when present. Unknown keys fail closed. Pins are local and loaded on startup. Rotation requires updating the trusted public keys and restarting. There is no automatic key discovery or token logging. Tests use generated keys and fictional identities. A real Access session and rotation remain unverified.
+
+Before any switch, require all of the following.
+
+1. Repeat zero-difference private comparisons with the intended labels and zone across scheduled runs, sleep and wake. Confirm status, history, freshness and memory use with a live WAL.
+2. Verify the trusted signing keys and rotation procedure privately. In an explicitly authorized staging environment, confirm edge owner policy, signed-out login, rejection of direct and expired requests for every resource, and a successful owner session on Safari and the native phone app.
+3. Check the installed Mac app's restart and login behavior. Confirm failure recovery and that no private data reaches diagnostics. Keep a tested copy of the existing Node origin and its routing for rollback.
+4. Obtain explicit approval for routing changes. Only the authenticated origin is eligible. Restore Node immediately on access, parity or availability regressions. Never point a tunnel at the menu app or local preview.
