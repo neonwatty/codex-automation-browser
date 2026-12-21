@@ -66,15 +66,15 @@ struct AccessPolicy: Sendable {
   func accepts(host requestedHost: String?, assertion: String?) async -> Bool {
     guard requestedHost == settings.host, let assertion else { return false }
     let parts = assertion.split(separator: ".", omittingEmptySubsequences: false)
-    guard parts.count == 3, let headerData = decode(parts[0]),
+    guard parts.count == 3, let headerData = Self.decode(parts[0]),
       let header = try? JSONDecoder().decode(Header.self, from: headerData),
       header.alg == "RS256", !header.kid.isEmpty, let data = await publicKey(header.kid),
       let key = Self.key(data),
-      let signature = decode(parts[2]),
+      let signature = Self.decode(parts[2]),
       SecKeyVerifySignature(
         key, .rsaSignatureMessagePKCS1v15SHA256,
         Data(parts.prefix(2).joined(separator: ".").utf8) as CFData, signature as CFData, nil),
-      let payload = decode(parts[1]),
+      let payload = Self.decode(parts[1]),
       let claims = try? JSONDecoder().decode(Claims.self, from: payload)
     else { return false }
     let seconds = Int64(Date.now.timeIntervalSince1970)
@@ -83,7 +83,7 @@ struct AccessPolicy: Sendable {
       && claims.exp > seconds && (claims.nbf ?? 0) <= seconds && (claims.iat ?? 0) <= seconds
   }
 
-  private func decode(_ part: Substring) -> Data? {
+  static func decode(_ part: Substring) -> Data? {
     guard part.wholeMatch(of: /[a-zA-Z0-9_-]+/) != nil else { return nil }
     let text = part.replacingOccurrences(of: "-", with: "+").replacingOccurrences(
       of: "_", with: "/")

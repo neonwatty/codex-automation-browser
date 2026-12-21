@@ -24,6 +24,7 @@ private actor Publisher {
 
 private struct Signer {
   let id: String
+  let modulus: String
   let certificate: String
   let directory: URL
 
@@ -36,6 +37,17 @@ private struct Signer {
         "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", id,
         "-subj", "/CN=example.invalid", "-days", "1",
       ])
+    let output = try Self.openssl(directory, ["rsa", "-in", id, "-modulus", "-noout"])
+    let hex = try #require(String(bytes: output, encoding: .utf8)).trimmingCharacters(
+      in: .whitespacesAndNewlines)
+    var digits = hex.dropFirst("Modulus=".count)
+    var bytes = Data()
+    while !digits.isEmpty {
+      bytes.append(try #require(UInt8(digits.prefix(2), radix: 16)))
+      digits = digits.dropFirst(2)
+    }
+    modulus = bytes.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
     certificate = try #require(String(bytes: result, encoding: .utf8))
   }
 
@@ -72,10 +84,14 @@ private struct Signer {
   }
 }
 
-private func document(_ signers: [Signer], algorithm: String = "RS256") throws -> Data {
+private func document(
+  _ signers: [Signer], algorithm: String = "RS256", override: Signer? = nil
+) throws -> Data {
   try JSONSerialization.data(withJSONObject: [
-    "keys": signers.map { ["kid": $0.id, "alg": algorithm, "kty": "RSA", "use": "sig"] },
-    "public_certs": signers.map { ["kid": $0.id, "cert": $0.certificate] },
+    "keys": signers.map {
+      ["kid": $0.id, "alg": algorithm, "kty": "RSA", "use": "sig", "n": $0.modulus, "e": "AQAB"]
+    },
+    "public_certs": signers.map { ["kid": $0.id, "cert": (override ?? $0).certificate] },
   ])
 }
 
@@ -91,6 +107,8 @@ private func scratch() throws -> URL {
   defer { try? FileManager.default.removeItem(at: home) }
   let old = try Signer("first", in: home)
   let next = try Signer("second", in: home)
+  let mismatched = try document([old], override: next)
+  #expect(throws: (any Error).self) { try AccessCertificates.parse(mismatched) }
   let invalid = try document([old, old])
   #expect(throws: (any Error).self) { try AccessCertificates.parse(invalid) }
   #expect(throws: (any Error).self) {
@@ -117,7 +135,7 @@ private func scratch() throws -> URL {
   time.withLock { $0 = $0.advanced(by: .seconds(6 * 3600)) }
   #expect(await cache.key(old.id) == nil)
   #expect(await publisher.requests == 3)
-  await publisher.publish(invalid)
+  await publisher.publish(mismatched)
   time.withLock { $0 = $0.advanced(by: .seconds(6 * 3600)) }
   #expect(await cache.key(next.id) != nil)
   #expect(await cache.key(old.id) == nil)

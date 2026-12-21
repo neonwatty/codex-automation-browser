@@ -45,24 +45,25 @@ enum AccessCertificates {
     guard (1...16).contains(document.keys.count),
       document.keys.count == document.certificates.count
     else { throw Failure.unavailable }
-    var ids = Set<String>()
+    var entries = [String: Entry]()
     for entry in document.keys {
       guard entry.alg == "RS256", entry.kty == "RSA", entry.use == "sig",
         !entry.kid.isEmpty, entry.kid.utf8.count <= 128,
-        !entry.kid.contains(where: { $0.isWhitespace }), ids.insert(entry.kid).inserted
+        !entry.kid.contains(where: { $0.isWhitespace }), entries[entry.kid] == nil
       else { throw Failure.unavailable }
+      entries[entry.kid] = entry
     }
     var keys = [String: Data]()
     for item in document.certificates {
       let lines = item.cert.split(whereSeparator: { $0.isNewline })
-      guard ids.remove(item.kid) != nil,
+      guard let entry = entries.removeValue(forKey: item.kid),
         lines.first == "-----BEGIN CERTIFICATE-----", lines.last == "-----END CERTIFICATE-----",
         let der = Data(base64Encoded: lines.dropFirst().dropLast().joined()),
         let certificate = SecCertificateCreateWithData(nil, der as CFData),
         let key = SecCertificateCopyKey(certificate),
         SecKeyIsAlgorithmSupported(key, .verify, .rsaSignatureMessagePKCS1v15SHA256),
         let bytes = SecKeyCopyExternalRepresentation(key, nil) as Data?,
-        AccessPolicy.key(bytes) != nil
+        AccessPolicy.key(bytes) != nil, entry.matches(bytes)
       else { throw Failure.unavailable }
       keys[item.kid] = bytes
     }
@@ -71,10 +72,6 @@ enum AccessCertificates {
 }
 
 private struct Document: Decodable {
-  struct Entry: Decodable {
-    let kid, alg, use, kty: String
-  }
-
   struct Certificate: Decodable {
     let kid, cert: String
   }
@@ -85,5 +82,38 @@ private struct Document: Decodable {
   enum CodingKeys: String, CodingKey {
     case keys
     case certificates = "public_certs"
+  }
+}
+
+private struct Entry: Decodable {
+  let kid, alg, use, kty, modulusText, exponentText: String
+
+  enum CodingKeys: String, CodingKey {
+    case kid, alg, use, kty
+    case modulusText = "n"
+    case exponentText = "e"
+  }
+
+  /// Security exports RSA public keys as PKCS#1. Compare both unsigned JWK
+  /// integers using that same canonical DER representation.
+  func matches(_ certificateKey: Data) -> Bool {
+    guard let modulus = integer(modulusText), let exponent = integer(exponentText) else {
+      return false
+    }
+    return certificateKey == tagged(0x30, modulus + exponent)
+  }
+
+  private func integer(_ text: String) -> Data? {
+    guard text.utf8.count <= 2048,
+      let bytes = AccessPolicy.decode(text[...]), let first = bytes.first, first != 0
+    else { return nil }
+    return tagged(0x02, first >= 128 ? Data([0]) + bytes : bytes)
+  }
+
+  private func tagged(_ tag: UInt8, _ bytes: Data) -> Data {
+    let size = bytes.count
+    if size < 128 { return Data([tag, UInt8(size)]) + bytes }
+    if size < 256 { return Data([tag, 0x81, UInt8(size)]) + bytes }
+    return Data([tag, 0x82, UInt8(size >> 8), UInt8(size & 255)]) + bytes
   }
 }
