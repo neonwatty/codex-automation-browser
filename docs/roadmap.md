@@ -62,7 +62,7 @@ The primary checkout now has [native Git hooks and a macOS CI job](../README.md#
 - [x] **13b · Operations** — Inspect service supervision, ingress and key refresh. Rehearse process recovery and rollback in isolation. Keep the [operating procedure](../mac/CUTOVER.md) separate from private evidence.
 - [x] **13c · Engineering** — Repeat Release parity, independent review and all web and native checks. Merge the reviewed revision only on green and verify target CI. Record completion privately against the actual merge revision.
 - [x] **#14 · Mac and shared core** — Add [automatic public key refresh](../mac/README.md#automatic-verification-keys) to the authenticated origin. Verify overlap, retirement, throttling and bounded outage recovery. Preserve offline fixtures.
-- [ ] **#15 · Operations** — Prepare managed startup, authenticated health checks and rollback tooling. Rehearse offline against fixtures. Defer Mac login testing and production registration.
+- [x] **#15 · Operations** — Prepare [managed startup, authenticated health checks and rollback tooling](../mac/OPERATIONS.md). Rehearse offline against fixtures. Defer Mac login testing and production registration.
 - [ ] **13d · Release owner** — Decide on deferred checks, signing-key maintenance and service supervision. Require explicit approval for installation, routing and immediate rollback. Only the authenticated origin is eligible. Keep Node running.
 - [ ] **13e · Operations and clients** — Verify browser and phone behavior after the approved switch. Observe for 24 hours. Restore Node immediately on access, availability, freshness or parity regression and verify allowed and denied reads. Keep write-back disabled.
 

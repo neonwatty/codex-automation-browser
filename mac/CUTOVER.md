@@ -18,6 +18,10 @@ Use the [automatic policy](README.md#automatic-verification-keys) for the manage
 3. Monitor the local Bonsai Access log for refresh failures and recovery. Check connectivity and issuer configuration immediately on failure. Known keys expire 24 hours after the last successful fetch began. A restart discards this in-memory grace period. Never restore retired pins or bypass authentication to recover availability.
 4. Verify signed-in and denied reads after rotation. Keep Node primary if readiness is uncertain. After an authorized switch, restore Node on an access or availability regression.
 
+## Managed operation preparation
+
+Use the [managed origin tools](OPERATIONS.md) with private inputs. Inspect the generated user job, compare both ingress files, and rehearse the health monitor and restore command on isolated fixtures. File restoration requires a separate connector reload to affect traffic. Job registration and login remain untested until explicitly authorized.
+
 ## Approved operation only
 
 - **Service owner** — Recheck Node health and rollback access. Install the pinned package privately under a dedicated user job with an absolute launcher path, explicit data home, labels, zone, policy and separate fixed loopback port. Keep diagnostics off. Verify the loaded job, crash recovery and fresh data with authentication. Verify missing credentials return 403 on every resource. Resolve startup after login or obtain explicit acceptance of the limitation. Leave Node running.

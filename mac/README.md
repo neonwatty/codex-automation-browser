@@ -39,6 +39,8 @@ Run `"$OUTPUT/start"` from any working directory with an explicit absolute `CODE
 - Send SIGTERM or SIGINT to the isolated process for graceful shutdown. Wait for exit before replacing it. On regression, start the previous package with its matching policy on the same isolated port, then repeat both checks.
 - The Release fixture test pauses only its child process, changes the fixture, resumes it and verifies a fresh read. It checks for less than 64 MiB of resident memory growth over 100 requests after warmup. This is a smoke test. Verify physical sleep and wake, sustained resource use and login behavior separately before release.
 
+See [managed origin tools](OPERATIONS.md) for offline job preparation, local health monitoring and configuration restoration. Their optional health signal is independent of the diagnostics console.
+
 ## Local request diagnostics
 
 Diagnostics are off by default. For a private, foreground session set `BONSAI_DIAGNOSTICS=1` when starting `Shadow origin` with its access file. Type `diagnostics` and press Return on that process's console to print a JSON array. Keep the terminal private and avoid redirecting its output. Anyone with access to that console or its scrollback can see timing metadata.

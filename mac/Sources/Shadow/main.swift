@@ -39,15 +39,22 @@ do {
     let now = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
     let data = try JSONEncoder().encode(reader.read(now: now))
     try FileHandle(fileDescriptor: 3).write(contentsOf: data)
-  case ["serve"], ["origin"]:
+  case ["serve"], ["origin"], ["check-origin"]:
     let access = try file("BONSAI_ACCESS")
-    guard (CommandLine.arguments[1] == "origin") == (access != nil),
+    guard (CommandLine.arguments[1] != "serve") == (access != nil),
       let port = Int(env["BONSAI_PORT"] ?? "0")
     else { throw Invalid.input }
+    let health = try file("BONSAI_HEALTH_SOCKET").map(ReadHealth.init)
+    guard health == nil || access != nil else { throw Invalid.input }
     let history = access != nil && env["BONSAI_DIAGNOSTICS"] == "1" ? RequestDiagnostics() : nil
     let server = try Server(
-      reader: InventorySource(reader), web: URL(fileURLWithPath: "dist"),
+      reader: InventorySource(reader) { counts in health?.report(success: counts != nil) },
+      web: URL(fileURLWithPath: "dist"),
       accessFile: access, diagnostics: history)
+    if CommandLine.arguments[1] == "check-origin" {
+      guard TimeZone(identifier: reader.zone) != nil else { throw Invalid.input }
+      exit(0)
+    }
     try await server.run(port: port) { bound in
       FileHandle.standardOutput.write(Data("Listening on 127.0.0.1:\(bound)\n".utf8))
       if let history { watchConsole(history) }
