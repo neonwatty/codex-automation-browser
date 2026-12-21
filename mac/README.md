@@ -88,9 +88,17 @@ The Node reference connection can create WAL support files even in read-only mod
 
 ## Authenticated origin and cutover criteria
 
-The [private pilot](../docs/read-only-mvp.md#private-phone-pilot) remains separate. Only the command-line `origin` mode accepts authenticated traffic, still bound to loopback. It requires `BONSAI_ACCESS` to point to a private absolute JSON file. The fields are the exact application `host`, HTTPS team `issuer`, application `audience`, `owner` email and `publicKeys` mapping key IDs to base64 DER PKCS#1 RSA public keys. No private signing key belongs here. Never commit the file. Local `serve` rejects this setting.
+The [private pilot](../docs/read-only-mvp.md#private-phone-pilot) remains separate. Only the command-line `origin` mode accepts authenticated traffic, still bound to loopback. It requires `BONSAI_ACCESS` to point to a private absolute JSON file. Set the exact application `host`, HTTPS team `issuer`, application `audience` and `owner` email. Choose either automatic verification keys or offline `publicKeys` mapping key IDs to base64 DER PKCS#1 RSA public keys. No private signing key belongs here. Never commit the file. Local `serve` rejects this setting.
 
-Every origin request requires the expected host and a valid RS256 `Cf-Access-Jwt-Assertion` with matching issuer, audience array and owner, unexpired lifetime and valid issuance and not-before times when present. Unknown keys fail closed. Before binding, the origin checks the host and issuer patterns, nonblank owner, audience and key IDs, and a nonempty set of importable RSA public keys of at least 256 bytes in block size. Pins are local and loaded on startup. Rotation requires updating the trusted public keys and restarting. There is no automatic key discovery or token logging. Tests use generated keys and fictional identities. Staging exercised a real owner session and public pin refresh. Overlap and retirement use synthetic keys. Live provider rotation remains untested. See the [rollout and rollback procedure](CUTOVER.md).
+Every origin request requires the expected host and a valid RS256 `Cf-Access-Jwt-Assertion` with matching issuer, audience array and owner, unexpired lifetime and valid issuance and not-before times when present. Unrecognized keys fail closed. Before binding, the origin checks policy fields and requires a valid key set. Offline pins are loaded once, make no network requests and require a policy update and restart to change. The staging launcher uses this mode for its isolated Node fallback.
+
+### Automatic verification keys
+
+Set `"keySource": "cloudflare"` in the private policy and omit `publicKeys`. Swift fetches only the configured team's HTTPS `/cdn-cgi/access/certs` endpoint. It rejects redirects and oversized responses, requires distinct RS256 signing IDs with matching RSA certificates, and replaces the whole set in memory. No token or private inventory is sent. Startup fails before binding if the first fetch fails.
+
+The service checks once per minute and on requests for a refresh due every six hours. An unknown key ID can trigger one extra fetch per minute across all clients. Concurrent lookups share one fetch. On error, retries wait at least a minute. Previously validated keys remain usable for less than 24 hours from the start of their last successful fetch, including sleep. After that, authorization fails until recovery. Restarting requires a fresh fetch. The macOS unified log records generic failures and recovery under subsystem `Bonsai`, category `Access`.
+
+Tests generate temporary certificates and signed assertions. Earlier staging verified owner access with offline pins. Live provider rotation remains untested. See the [rollout procedure](CUTOVER.md).
 
 Before any switch, require all of the following.
 

@@ -11,12 +11,12 @@
 
 ## Refresh signing keys
 
-Swift loads local public pins at startup. Assign an operator to check the issuer before rollout, regularly during service and whenever the provider rotates keys or an unexpected denial occurs. Without a staffed refresh plan keep Node primary.
+Use the [automatic policy](README.md#automatic-verification-keys) for the managed origin. Cloudflare rotates the signing key. Swift only reads [published public certificates](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/). No provider write permission or scheduled operator restart is needed.
 
-1. Independently confirm the configured issuer and fetch its [verification keys](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) over HTTPS at `/cdn-cgi/access/certs`. Never take a key location from a request. Reject redirects, malformed responses, ambiguous IDs and unexpected algorithms.
-2. Derive the base64 DER PKCS#1 RSA public keys by key ID. Compare the whole set, including any overlapping valid signing keys. Prepare a separate owner-readable policy with unchanged host, issuer, exact owner email and application audience. Keep staging and production identities separate. Invalid or unconfirmed material must leave the running configuration intact.
-3. Rehearse on an isolated authenticated origin with synthetic data. Confirm the previous and new valid keys during overlap and deny retired and unknown keys after removal. Test startup failure with malformed keys. Never rotate an account key to test recovery.
-4. Only during an authorized rollout or maintenance window, atomically replace the validated policy and restart the affected authenticated origin. Verify signed-in and denied reads. Fall back to Node on failure. Never restore revoked trust to recover availability.
+1. Independently verify the team issuer, application audience, exact owner and host. Keep the policy owner-readable outside Git. Use separate application identities for staging and production.
+2. Confirm a fresh start can load the complete key set before the listener binds. Exercise overlap, retirement, unknown keys, malformed data, unavailable issuer and recovery with synthetic identities. Never rotate an account key for a rehearsal.
+3. Monitor the local Bonsai Access log for refresh failures and recovery. Check connectivity and issuer configuration immediately on failure. Known keys expire 24 hours after the last successful fetch began. A restart discards this in-memory grace period. Never restore retired pins or bypass authentication to recover availability.
+4. Verify signed-in and denied reads after rotation. Keep Node primary if readiness is uncertain. After an authorized switch, restore Node on an access or availability regression.
 
 ## Approved operation only
 

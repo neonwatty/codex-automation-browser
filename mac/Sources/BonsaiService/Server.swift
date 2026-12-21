@@ -24,11 +24,13 @@ public struct Server: HTTPResponder {
     html = try String(contentsOf: web.appending(path: "index.html"), encoding: .utf8)
     script = try Data(contentsOf: web.appending(path: "app.js"))
     style = try Data(contentsOf: web.appending(path: "styles.css"))
-    access = try accessFile.map(AccessPolicy.init(file:))
+    access = try accessFile.map { try AccessPolicy(file: $0) }
   }
 
   public func run(port: Int = 0, ready: @Sendable @escaping (Int) async -> Void) async throws {
     guard port == 0 || (49152...65535).contains(port) else { throw Failure.port }
+    let refresh = try await access?.automatic?.start()
+    defer { refresh?.cancel() }
     var app = Application(
       responder: self, configuration: .init(address: .hostname("127.0.0.1", port: port)),
       onServerRunning: { channel in
@@ -49,7 +51,7 @@ public struct Server: HTTPResponder {
   private func authorized(_ request: Request) async -> Bool {
     let host = request.head.authority
     if let access {
-      return access.accepts(
+      return await access.accepts(
         host: host, assertion: request.headers[.init("Cf-Access-Jwt-Assertion")!])
     }
     guard let actual = await binding.authority, host == actual,
