@@ -44,9 +44,12 @@ do {
     guard (CommandLine.arguments[1] == "origin") == (access != nil),
       let port = Int(env["BONSAI_PORT"] ?? "0")
     else { throw Invalid.input }
+    let health = try file("BONSAI_HEALTH_SOCKET").map(ReadHealth.init)
+    guard health == nil || access != nil else { throw Invalid.input }
     let history = access != nil && env["BONSAI_DIAGNOSTICS"] == "1" ? RequestDiagnostics() : nil
     let server = try Server(
-      reader: InventorySource(reader), web: URL(fileURLWithPath: "dist"),
+      reader: InventorySource(reader) { counts in health?.report(success: counts != nil) },
+      web: URL(fileURLWithPath: "dist"),
       accessFile: access, diagnostics: history)
     try await server.run(port: port) { bound in
       FileHandle.standardOutput.write(Data("Listening on 127.0.0.1:\(bound)\n".utf8))

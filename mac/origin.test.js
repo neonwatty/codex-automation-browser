@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
+import { exerciseOperations } from "./operations.test.js";
 import { fixture, serve, syntheticPolicy } from "./fixtures.js";
 
 function rss(child) {
@@ -131,6 +132,7 @@ test("standalone Release origin requires explicit settings, resumes and restarts
       assert.equal((await again("/data", { host: policy.host })).status, 403);
       assert.match((await again("/data", headers)).body, /After resume/);
       await recoverAfterCrash(t, again, settings, launcher, policy);
+      await exerciseOperations(t, dir, get.port);
     },
   );
 });
