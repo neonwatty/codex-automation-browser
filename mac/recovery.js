@@ -176,6 +176,8 @@ test("invalid origin configuration fails before binding", { timeout }, (t) => {
   const policy = JSON.parse(readFileSync(file));
   for (const bad of [
     { publicKeys: {} },
+    { keySource: "cloudflare" },
+    { keySource: "unknown" },
     { publicKeys: { ...policy.publicKeys, other: "YQ==" } },
     { owner: "" },
     { audience: " " },
