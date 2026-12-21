@@ -10,9 +10,11 @@ let package = Package(
     .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.29.0"),
   ],
   targets: [
+    .target(name: "ColdSQLite"),
     .target(
       name: "BonsaiService",
       dependencies: [
+        "ColdSQLite",
         .product(name: "BonsaiKit", package: "Shared"),
         .product(name: "GRDB", package: "GRDB.swift"),
         .product(name: "Hummingbird", package: "hummingbird"),

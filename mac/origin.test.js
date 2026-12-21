@@ -62,6 +62,27 @@ async function exercise(get, headers, file) {
   );
 }
 
+// Simulate a supervisor replacing just the crashed fixture child once.
+async function recoverAfterCrash(t, get, settings, launcher, policy) {
+  const replacement = once(get.child, "exit").then(([code, signal]) => {
+    assert.deepEqual([code, signal], [null, "SIGKILL"]);
+    return serve(
+      t,
+      { ...settings, BONSAI_PORT: String(get.port) },
+      "origin",
+      launcher,
+    );
+  });
+  assert.ok(get.child.kill("SIGKILL"));
+  const recovered = await replacement;
+  assert.equal(recovered.port, get.port);
+  assert.equal((await recovered("/data", { host: policy.host })).status, 403);
+  const fresh = await recovered("/data", policy.identity());
+  assert.equal(fresh.status, 200);
+  assert.match(fresh.body, /After resume/);
+  await stop(recovered, "SIGINT");
+}
+
 test("standalone Release origin requires explicit settings, resumes and restarts", async (t) => {
   const { home, env, file } = fixture(t);
   const dir = join(home, "Origin package");
@@ -109,7 +130,7 @@ test("standalone Release origin requires explicit settings, resumes and restarts
       assert.equal(again.port, get.port);
       assert.equal((await again("/data", { host: policy.host })).status, 403);
       assert.match((await again("/data", headers)).body, /After resume/);
-      await stop(again, "SIGINT");
+      await recoverAfterCrash(t, again, settings, launcher, policy);
     },
   );
 });

@@ -2,6 +2,7 @@ import BonsaiKit
 import CryptoKit
 import Foundation
 import GRDB
+import SQLite3
 
 public struct LocalReader: Sendable {
   public let home: URL
@@ -123,15 +124,60 @@ public struct LocalReader: Sendable {
     let ids = Set(tasks.compactMap { $0.kind == "heartbeat" ? $0.targetThreadId : nil })
     guard !ids.isEmpty else { return [:] }
     // This second database is optional. Only fetch the target folders.
-    return
-      (try? query("state_5.sqlite") { database in
-        let lookup = try database.makeStatement(sql: "SELECT cwd FROM threads WHERE id=?")
+    let sql = "SELECT cwd FROM threads WHERE id=?"
+    let file = "state_5.sqlite"
+    do {
+      let path = home.appending(path: file).path
+      let large = try ColdDatabase.readLargeThreads(path) { database in
+        try indexedFolders(database, sql: sql, ids: ids)
+      }
+      if let large { return large }
+      return try query(file) { database in
+        let lookup = try database.makeStatement(sql: sql)
         var folders = [String: String]()
         for id in ids where !id.isEmpty {
           folders[id] = try String.fetchOne(lookup, arguments: [id])
         }
         return folders
-      }) ?? [:]
+      }
+    } catch { return [:] }
+  }
+
+  private func indexedFolders(
+    _ database: OpaquePointer, sql: String, ids: Set<String>
+  ) throws -> [String: String] {
+    var statement: OpaquePointer?
+    defer { sqlite3_finalize(statement) }
+    guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else {
+      throw ColdDatabase.Failure.unavailable
+    }
+    var folders = [String: String]()
+    for id in ids where !id.isEmpty {
+      try id.withCString { bytes in
+        defer {
+          sqlite3_reset(statement)
+          sqlite3_clear_bindings(statement)
+        }
+        guard sqlite3_bind_text(statement, 1, bytes, Int32(id.utf8.count), nil) == SQLITE_OK
+        else { throw ColdDatabase.Failure.unavailable }
+        switch sqlite3_step(statement) {
+        case SQLITE_DONE: return
+        case SQLITE_ROW:
+          if sqlite3_column_type(statement, 0) == SQLITE_NULL { return }
+          guard let text = sqlite3_column_text(statement, 0) else {
+            throw ColdDatabase.Failure.unavailable
+          }
+          let length = Int(sqlite3_column_bytes(statement, 0))
+          let buffer = UnsafeBufferPointer(start: text, count: length)
+          guard let folder = String(bytes: buffer, encoding: .utf8) else {
+            throw ColdDatabase.Failure.unavailable
+          }
+          folders[id] = folder
+        default: throw ColdDatabase.Failure.unavailable
+        }
+      }
+    }
+    return folders
   }
 }
 

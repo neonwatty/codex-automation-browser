@@ -2,9 +2,9 @@
 
 Bonsai helps people answer three questions from a phone. What runs next for a project? Which automations need attention? What happened on the last recorded run?
 
-**Delivery order** — Integration and Swift diagnostics (#7) are merged. Fixture checks cover parity, authentication and recovery (#8). Complete reliability, service, private parity and staging checks (#9–12) before considering a separately approved cutover (#13). Write-back follows that decision, then iOS UX and event integrations.
+**Delivery order** — Integration, Swift diagnostics, reliability, private comparisons and staging checks (#7–12) precede the final preflight (#13a–c). Production installation and cutover require a separate decision (#13d–e). Write-back follows a verified transition, then iOS UX and event integrations.
 
-**Node remains the primary read-only service**, comparison reference and rollback option. Limit backend changes there to maintenance. New backend features belong in Swift. Merging #7 and #8 leaves production unchanged.
+**Node remains the primary read-only service**, comparison reference and rollback option. Limit backend changes there to maintenance. New backend features belong in Swift. Preflight merges leave production unchanged.
 
 ## First audit
 
@@ -53,12 +53,16 @@ The primary checkout now has [native Git hooks and a macOS CI job](../README.md#
 
 - [x] **#9 · SQLite reliability** — Read stable, closed WAL fixtures without creating support files. Confirm cold-to-active reads, unchanged source bytes, fail-closed limits and rejection of unstable input. Keep private Node comparisons away from missing WAL support files.
 - [x] **#10 · Service readiness** — Package the [authenticated origin](../mac/README.md#standalone-authenticated-origin), verify startup, shutdown, restart, suspension recovery, fresh reads and resource use with fixtures. Keep machine-wide sleep, login registration and real device checks distinct from process tests.
-- [ ] **#11 · Private parity** — Use the [local observer](../mac/README.md#observing-a-real-schedule-change) to compare Release Swift with Node using the intended labels and zone across real schedule changes. Keep results local. Reject unstable inputs and require zero ordered differences on stable samples.
-- [ ] **#12 · Dedicated staging** — Follow the [isolated staging rehearsal](../mac/STAGING.md). Protect synthetic data with owner-only Access before routing. Confirm signed-out and signed-in behavior, origin denials, restart, key handling and restoration of an isolated Node fallback. Verify Safari and physical-device behavior before release.
+- [x] **#11 · Private parity** — The [Release observer](../mac/README.md#observing-a-real-schedule-change) matched ordered Node results on stable input spanning a real schedule change. Keep private results local and repeat on the candidate.
+- [x] **#12 · Dedicated staging** — The [isolated rehearsal](../mac/STAGING.md) covered owner access, denials, Safari, native development-build refresh, expiry, disconnect, outage recovery, brief sleep and a Node fallback. Key retirement used synthetic keys. Mac login and sustained sleep remain open.
 
-### Separate cutover decision (#13)
+### Final preflight and separate rollout decision (#13)
 
-**Cutover gate** — Obtain explicit approval before changing routing. Never route to a preview or menu listener. On access, freshness, parity or availability regression, immediately restore the known-good Node route and repeat authorized and denied reads. Keep Node available until rollback is proven.
+- [x] **13a · Mac reader** — Preserve project grouping on large closed thread databases. Require bounded page reads, unchanged bytes, no support files created and recovery through a writer restart.
+- [x] **13b · Operations** — Inspect service supervision, ingress and key refresh. Rehearse process recovery and rollback in isolation. Keep the [operating procedure](../mac/CUTOVER.md) separate from private evidence.
+- [ ] **13c · Engineering** — Repeat Release parity, independent review and all web and native checks. Merge the reviewed revision only on green and verify target CI. Record completion privately against the actual merge revision.
+- [ ] **13d · Release owner** — Decide on deferred checks, signing-key maintenance and service supervision. Require explicit approval for installation, routing and immediate rollback. Only the authenticated origin is eligible. Keep Node running.
+- [ ] **13e · Operations and clients** — Verify browser and phone behavior after the approved switch. Observe for 24 hours. Restore Node immediately on access, availability, freshness or parity regression and verify allowed and denied reads. Keep write-back disabled.
 
 ## 4. Write-back
 

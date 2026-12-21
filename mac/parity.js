@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { binary, fixture, syntheticPolicy, serve } from "./fixtures.js";
 import "./diagnostics.js";
 import "./recovery.js";
+import "./large-folders.test.js";
 import "./observe.test.js";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
