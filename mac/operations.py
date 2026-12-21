@@ -63,6 +63,11 @@ def route_pair(original, node_port, swift_port):
 
 def package_hashes(package):
     paths = ["start", "Shadow", "dist/index.html", "dist/styles.css", "dist/app.js"]
+    for name in paths:
+        path = package / name
+        require(path.is_file() and not path.is_symlink())
+        if name in ("start", "Shadow"):
+            require(os.access(path, os.X_OK))
     return {name: digest((package / name).read_bytes()) for name in paths}
 
 
@@ -104,6 +109,9 @@ def prepare(directory, package, config, node_port):
     port = int(spec["EnvironmentVariables"]["BONSAI_PORT"])
     candidate = route_pair(original, node_port, port)
     require(directory.is_absolute() and ROOT not in directory.parents and ROOT not in config.parents)
+    hashes = package_hashes(package)
+    subprocess.run([package / "Shadow", "check-origin"], cwd=package, capture_output=True,
+                   env=spec["EnvironmentVariables"], timeout=10, check=True)
     directory.mkdir(mode=0o700)
     files = {PLIST: plistlib.dumps(spec), "node.yml": original, "swift.yml": candidate}
     for name, content in files.items():
@@ -112,7 +120,7 @@ def prepare(directory, package, config, node_port):
     run("/usr/bin/plutil", "-lint", directory / PLIST)
     record = {
         "source": str(config), "files": {name: digest(data) for name, data in files.items()},
-        "package": package_hashes(package),
+        "package": hashes,
         "nodePort": node_port, "swiftPort": port,
     }
     with (directory / "plan").open("x") as output:
@@ -232,9 +240,9 @@ def health(directory, wait, watch):
             while True:
                 observed = observe(receiver, pid, wait, watch)
                 require(listener(port, binary) == pid)
+                require(package_hashes(binary.parent) == plan["package"])
                 if not watch:
                     break
-                require(package_hashes(binary.parent) == plan["package"])
                 denials(port, host)
                 outcome = "Read observed." if observed else "Idle. No read observed."
                 print("Listener and denials passed.", outcome, flush=True)
@@ -245,6 +253,8 @@ def health(directory, wait, watch):
 
 
 def main():
+    if sys.version_info < (3, 9):
+        sys.exit("Python 3.9 or later required.")
     os.umask(0o077)
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="action", required=True)

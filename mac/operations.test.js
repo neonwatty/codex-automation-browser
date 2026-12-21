@@ -63,13 +63,23 @@ function prepare(home, dir, settings, port) {
   const plan = join(home, "plan");
   const config = join(home, "tunnel.yml");
   const args = ["prepare", plan, dir, String(upstream), config];
-  writeFileSync(config, original, { mode: 0o600 });
-  operate(args, { ...settings, BONSAI_PORT: String(upstream) }, 1);
+  writeFileSync(config, original.replace(String(upstream), String(port)), {
+    mode: 0o600,
+  });
+  operate(["prepare", plan, dir, String(port), config], settings, 1);
   assert.ok(!existsSync(plan));
   writeFileSync(config, original + original);
   operate(args, settings, 1);
   assert.ok(!existsSync(plan));
   writeFileSync(config, original);
+  const bad = join(home, "incomplete");
+  writeFileSync(
+    bad,
+    JSON.stringify({ host: "inventory.example.org", keySource: "cloudflare" }),
+    { mode: 0o600 },
+  );
+  operate(args, { ...settings, BONSAI_ACCESS: bad }, 1);
+  assert.ok(!existsSync(plan));
   operate(args, settings);
   operate(args, settings, 1);
   const plist = join(plan, "local.bonsai.origin.plist");
@@ -107,6 +117,12 @@ async function probe(t, plan, trigger, expected, wait = "8") {
   assert.match(output, /Waiting for an authenticated inventory read/);
   await trigger();
   assert.deepEqual(await done, [expected, null], output);
+  if (expected === 1) {
+    assert.match(
+      output,
+      wait === "1" ? /before timeout/ : /Authenticated inventory read failed/,
+    );
+  }
   assert.ok(!existsSync(join(plan, "read.sock")));
   assert.doesNotMatch(output, /secret|example|bonsai-test-|Traceback/);
 }
@@ -177,6 +193,18 @@ export async function exerciseOperations(t, dir, port) {
     },
     0,
   );
+  const launcher = spec.ProgramArguments[0];
+  chmodSync(launcher, 0o600);
+  try {
+    const result = spawnSync("python3", [program, ...args], {
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+  } finally {
+    chmodSync(launcher, 0o700);
+  }
   await monitor(t, plan, get, policy);
   await verifyRecovery(t, file, plan, get, policy);
 }

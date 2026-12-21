@@ -4,7 +4,7 @@ The tools prepare a macOS user job, check local health and restore a previously 
 
 ## Prepare offline
 
-Use Python 3 on the deployment Mac. Build the [Release package](README.md#standalone-authenticated-origin) in its intended stable private location. Use absolute paths outside Git. Keep the package, plan and original tunnel file in directories writable only by the operator. The policy and tunnel file must be private regular files owned by that user. The tool uses the configured port solely to prepare a candidate.
+Use Python 3.9 or later on the deployment Mac. Build the [Release package](README.md#standalone-authenticated-origin) in its intended stable private location. Use absolute paths outside Git. Keep the package, plan and original tunnel file in directories writable only by the operator. The policy and tunnel file must be private regular files owned by that user. The tool uses the configured port solely to prepare a candidate.
 
 Export `CODEX_HOME`, `BONSAI_ZONE`, `BONSAI_LABELS`, `BONSAI_ACCESS` and `BONSAI_PORT`. Supply the intended [automatic key policy](README.md#automatic-verification-keys). Offline pins are allowed for fixture hosts ending in `.invalid`. Choose a distinct available Swift port in 49152–65535. Set shell variables for a new private plan directory, the package directory, the existing Node port and the original tunnel configuration. Keep the resolved socket path `$PLAN/read.sock` under 104 bytes.
 
@@ -12,7 +12,7 @@ Export `CODEX_HOME`, `BONSAI_ZONE`, `BONSAI_LABELS`, `BONSAI_ACCESS` and `BONSAI
 python3 mac/operations.py prepare "$PLAN" "$PACKAGE" "$NODE_PORT" "$CONFIG"
 ```
 
-Preparation verifies the launcher and executable signature, checks the job with `plutil` and records hashes for the package and plan files. Keep the plan private and unchanged. Hashes detect accidental drift within this trusted directory. Rebuild a fresh plan for any revised package or changed input.
+Use only a trusted package built from the reviewed revision. Preparation checks the launcher and executable signature, runs the packaged `Shadow check-origin` to validate the policy, zone and web assets without binding or contacting the issuer, checks the job with `plutil` and records hashes for the package and plan files. Keep the plan private and unchanged. Hashes detect accidental drift within this trusted directory. Rebuild a fresh plan for any revised package or changed input.
 
 - `local.bonsai.origin.plist` describes the authenticated launcher with explicit environment, startup on load, keep-alive and a 30-second restart throttle. Inspect the settings and check for a conflicting job before any registration. The menu app stays separate.
 - `node.yml` holds the original bytes. `swift.yml` substitutes the port on one literal `service: http://127.0.0.1:PORT` line. This is a narrow text substitution. Independently verify the actual host, rule order, Access settings, credentials reference, fallback 404 and the intended service on **both** files using the connector's ingress validator and rule matcher. Stop on any ambiguity.
@@ -25,7 +25,7 @@ python3 mac/operations.py health "$PLAN" --wait 60
 python3 mac/operations.py health "$PLAN" --watch --wait 60
 ```
 
-Run one probe at a time. The one-shot command checks the package, expected executable path, single IPv4 loopback listener and direct unauthenticated denials on all four routes. When it prints that it is waiting, refresh an already authenticated client connected to this origin. No credentials go into the probe. Use fixtures or isolated staging before routing. Repeat through the actual production route immediately after an approved switch.
+Run one probe at a time. The one-shot command checks the package hashes and execute permissions, expected executable path, single IPv4 loopback listener and direct unauthenticated denials on all four routes. When it prints that it is waiting, refresh an already authenticated client connected to this origin. No credentials go into the probe. Use fixtures or isolated staging before routing. Repeat through the actual production route immediately after an approved switch.
 
 The command requires a successful authorized inventory read during the wait and the same listener process afterward. An authenticated GET or HEAD to `/` or `/data` can supply the signal. A timeout, failed read or listener mismatch exits nonzero. The signal proves the local read completed. Verify the displayed data and its freshness, specific client, edge protections and parity separately.
 
