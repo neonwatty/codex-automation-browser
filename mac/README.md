@@ -1,6 +1,6 @@
 # Bonsai for Mac
 
-Node remains the primary service. This checkout builds a separate menu-bar app and a command-line server. Both read local Codex metadata and serve the existing web client. Neither manages a tunnel, sends notifications, edits automations or keeps a replica. No running Node process is required by the Swift app.
+The authenticated Swift origin serves production with Node retained for manual rollback. This checkout builds a separate menu-bar app and a command-line server. Both read local Codex metadata and serve the existing web client. Neither manages a tunnel, sends notifications, edits automations or keeps a replica. No running Node process is required by the Swift app.
 
 ## Build and run
 
