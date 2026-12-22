@@ -29,7 +29,7 @@ The reader depends on the local Codex SQLite schema and Node's built-in SQLite m
 
 ## Mac companion
 
-The [Bonsai menu bar app](mac/README.md) runs a separate read-only service on loopback. It shares the [BonsaiKit](Shared) package with iOS. Node remains primary. Keep the local listener off the tunnel.
+The [Bonsai menu bar app](mac/README.md) runs a separate read-only service on loopback. It shares the [BonsaiKit](Shared) package with iOS. The authenticated Swift origin serves production. Node remains available for manual rollback. Keep the local listener off the tunnel.
 
 ## Mobile interactions
 
