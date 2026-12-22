@@ -11,7 +11,7 @@ struct AutomationDetail: View {
         VStack(alignment: .leading, spacing: 9) {
           Label(task.project, systemImage: "folder").font(.subheadline).foregroundStyle(.secondary)
           Text(task.browsingName)
-            .font(.system(.largeTitle, design: .serif, weight: .bold))
+            .font(.system(.title, design: .serif, weight: .bold))
             .accessibilityAddTraits(.isHeader)
           Label {
             if task.scheduleState == .scheduled {
@@ -46,19 +46,7 @@ struct AutomationDetail: View {
           )
         }
       }
-      Section("Latest recorded run") {
-        if let latest = task.runs.first {
-          runRow(latest)
-          if task.runs.count > 1 {
-            DisclosureGroup("Earlier runs (\(task.runs.count - 1))") {
-              ForEach(task.runs.dropFirst()) { run in runRow(run) }
-            }
-            .accessibilityIdentifier("history.earlier")
-          }
-        } else {
-          Text("No recorded runs yet.").foregroundStyle(.secondary)
-        }
-      }
+      history
       Section {
         DisclosureGroup("Details") {
           LabeledContent("Types", value: task.browsingTypes.joined(separator: ", "))
@@ -70,6 +58,25 @@ struct AutomationDetail: View {
     .listSectionSpacing(16)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.visible, for: .navigationBar)
+  }
+
+  private var history: some View {
+    Section("Latest recorded run") {
+      if let latest = task.runs.first {
+        runRow(latest)
+        if task.runs.count > 1 {
+          DisclosureGroup("Earlier runs (\(task.runs.count - 1))") {
+            ForEach(task.runs.dropFirst()) { run in runRow(run) }
+          }
+          .accessibilityIdentifier("history.earlier")
+        }
+      } else if let time = task.lastRun, !time.isEmpty {
+        LabeledContent("Last run", value: time)
+        Text("Individual run details are unavailable.").foregroundStyle(.secondary)
+      } else {
+        Text("No recorded runs yet.").foregroundStyle(.secondary)
+      }
+    }
   }
 
   private func runRow(_ run: Automation.Run) -> some View {

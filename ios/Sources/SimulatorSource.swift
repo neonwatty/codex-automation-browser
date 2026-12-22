@@ -13,21 +13,23 @@
       ]
       func item(
         _ key: String, _ project: String, _ name: String, _ next: String, _ schedule: String,
-        paused: Bool = false, history: [Automation.Run] = []
+        paused: Bool = false, lastRun: String? = nil, history: [Automation.Run] = []
       ) -> Automation {
         Automation(
           key: key, name: project + " — " + name, project: project,
           workflows: Labels.workflows(name),
           nextRun: next, schedule: schedule,
           status: paused ? "Paused" : next.isEmpty ? "No next run" : "Scheduled",
-          runs: history, workflowSource: "Task name", mode: "Standalone")
+          runs: history, workflowSource: "Task name", mode: "Standalone", lastRun: lastRun)
       }
       return Inventory(
         tasks: [
           item(
             "1", "Orchard", "Weekly Code Health", "2026-12-28 08:30", "Mon · 08:30", history: runs),
           item("2", "Orchard", "Daily Issue Triage", "2026-12-23 08:00", "Every day · 08:00"),
-          item("3", "Orchard", "Dependency review", "", "Weekly", paused: true),
+          item(
+            "3", "Orchard", "Dependency review", "", "Weekly", paused: true,
+            lastRun: "2026-12-11 10:00"),
           item("4", "River", "Daily Issue Triage", "2026-12-23 08:30", "Every day · 08:30"),
           item("5", "River", "Weekly Dependabot Maintenance", "", "Tue · 07:00"),
           item("6", "Juniper", "Monthly Growth & Analytics", "2027-01-10 08:00", "Monthly"),

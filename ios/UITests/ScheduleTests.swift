@@ -35,4 +35,25 @@ final class ScheduleTests: XCTestCase {
     XCTAssertTrue(search.waitForExistence(timeout: 5))
     XCTAssertEqual(search.value as? String, "Code Health")
   }
+
+  @MainActor
+  func testLastRunWithoutDetailedHistory() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["--browse-fixture"]
+    app.launch()
+    let orchard = app.buttons["group.Orchard"]
+    XCTAssertTrue(orchard.waitForExistence(timeout: 10))
+    orchard.tap()
+    app.buttons["automation.3"].tap()
+    let details = app.staticTexts["Individual run details are unavailable."]
+    if !details.isHittable { app.swipeUp() }
+    XCTAssertTrue(details.waitForExistence(timeout: 5))
+    let stamp = "2026-12-11 10:00"
+    let time = app.descendants(matching: .any).matching(
+      NSPredicate(format: "label CONTAINS %@ OR value == %@", stamp, stamp)
+    ).firstMatch
+    XCTAssertTrue(time.exists)
+    XCTAssertFalse(app.staticTexts["No recorded runs yet."].exists)
+  }
 }
