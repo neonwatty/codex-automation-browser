@@ -62,3 +62,28 @@ import Testing
   #expect(Labels.workflows("CI检查 自动PR 检查SEO") == ["PR & CI", "SEO"])
   #expect(Labels.workflows("PR2 _SEO") == ["Other"])
 }
+
+@Test func browsingPreservesOverridesAndWireValues() {
+  func item(_ key: String, _ name: String, _ next: String, tags: [String]? = nil) -> Automation {
+    Automation(
+      key: key, name: name, project: "Orchard", workflows: tags ?? Labels.workflows(name),
+      nextRun: next, schedule: "Daily", status: "Scheduled", runs: [],
+      workflowSource: tags == nil ? "Task name" : "Local tags")
+  }
+  let triage = item("1", "Orchard — Daily Issue Triage", "2026-12-22 09:00")
+  let audit = item("2", "Weekly Code Health", "2026-12-22 08:00")
+  let custom = item("3", "Code Health", "", tags: ["Mine", "Mine", "Review"])
+  let inventory = Inventory(tasks: [triage, audit, custom], label: "Sample", zone: "UTC")
+  let projects = inventory.groups(byType: false, query: "  orchard ", state: .scheduled)
+  #expect(projects["Orchard"]?.map(\.key) == ["2", "1"])
+  #expect(inventory.groups(byType: false, query: "TRIAGE", state: nil)["Orchard"] == [triage])
+  #expect(triage.browsingName == "Daily Issue Triage")
+  #expect(triage.workflows == ["Issues"])
+  let types = inventory.groups(byType: true, query: "", state: nil)
+  #expect(types["Mine"] == [custom] && types["Review"] == [custom])
+  #expect(types["Issue Triage"] == [triage] && types["Code Health"] == [audit])
+  #expect(inventory.groups(byType: true, query: "Mine", state: .missing).count == 1)
+  #expect(item("4", "Monthly Growth & Analytics", "").browsingTypes == ["Growth & Analytics"])
+  #expect(item("5", "Dependabot Maintenance", "").browsingTypes == ["Dependabot"])
+  #expect(item("6", "Other", "", tags: []).browsingTypes == ["Other"])
+}

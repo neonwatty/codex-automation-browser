@@ -8,11 +8,12 @@ struct Directory: View {
   let byType: Bool
 
   var body: some View {
-    let groups = inventory.groups(byType: byType)
+    let groups = inventory.groups(byType: byType, query: query)
+    let count = Set(groups.values.joined().map(\.key)).count
     NavigationStack {
       List {
         Section {
-          ForEach(Inventory.names(in: groups, matching: query), id: \.self) { name in
+          ForEach(Inventory.names(in: groups, matching: ""), id: \.self) { name in
             NavigationLink(value: name) {
               GroupRow(name: name, tasks: groups[name] ?? [], byType: byType)
             }
@@ -20,7 +21,7 @@ struct Directory: View {
         } header: {
           VStack(alignment: .leading, spacing: 3) {
             Text(
-              "\(inventory.tasks.count) automations · \(groups.count) \(byType ? "types" : "projects")"
+              "\(count) automations · \(groups.count) \(byType ? "types" : "projects")"
             )
             if let message = store.message {
               Text(message).foregroundStyle(.primary)
@@ -43,7 +44,7 @@ struct Directory: View {
       .refreshable { await store.load() }
       .searchable(
         text: $query, placement: .navigationBarDrawer(displayMode: .always),
-        prompt: byType ? "Find a type" : "Find a project"
+        prompt: byType ? "Find a type or automation" : "Find a project or automation"
       )
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {

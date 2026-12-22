@@ -6,7 +6,7 @@ public struct StatusCounts: Equatable, Sendable {
 
   public init(_ tasks: [Automation]) {
     total = tasks.count
-    paused = tasks.count { $0.status == "Paused" }
-    scheduled = tasks.count { $0.status != "Paused" && !$0.nextRun.isEmpty }
+    paused = tasks.count { $0.scheduleState == .paused }
+    scheduled = tasks.count { $0.scheduleState == .scheduled }
   }
 }
