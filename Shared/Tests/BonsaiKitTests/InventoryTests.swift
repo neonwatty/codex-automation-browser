@@ -79,6 +79,13 @@ import Testing
   #expect(inventory.groups(byType: false, query: "TRIAGE", state: nil)["Orchard"] == [triage])
   #expect(triage.browsingName == "Daily Issue Triage")
   #expect(triage.workflows == ["Issues"])
+  let mixed = item("7", "Sentry Issue Triage and Dependabot", "")
+  #expect(Set(mixed.browsingTypes) == ["Sentry", "Issue Triage", "Dependabot"])
+  let followUp = Automation(
+    key: "8", name: "Check Sentry", project: "River", workflows: ["Sentry", "Monitoring"],
+    nextRun: "", schedule: "Hourly", status: "Scheduled", runs: [],
+    workflowSource: "Task name", mode: "Follow-up")
+  #expect(Set(followUp.browsingTypes) == ["Sentry", "Monitoring", "Follow-ups"])
   let types = inventory.groups(byType: true, query: "", state: nil)
   #expect(types["Mine"] == [custom] && types["Review"] == [custom])
   #expect(types["Issue Triage"] == [triage] && types["Code Health"] == [audit])
