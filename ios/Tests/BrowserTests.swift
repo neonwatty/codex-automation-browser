@@ -20,3 +20,12 @@ struct BrowserTests {
     }
   }
 }
+
+@Test func relativeDaysUseTheOriginZone() throws {
+  let now = try #require(ISO8601DateFormatter().date(from: "2026-12-23T02:00:00Z"))
+  let stamp = "2026-12-23 09:00"
+  #expect(ScheduleTime.display(stamp, zone: "America/Phoenix", now: now).hasPrefix("Tomorrow"))
+  #expect(ScheduleTime.display(stamp, zone: "UTC", now: now).hasPrefix("Today"))
+  #expect(ScheduleTime.display(stamp, zone: nil, now: now) == stamp)
+  #expect(ScheduleTime.display("unknown", zone: "UTC", now: now) == "unknown")
+}

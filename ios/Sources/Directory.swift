@@ -42,7 +42,7 @@ struct Directory: View {
       .navigationTitle(byType ? "Types" : "Projects")
       .toolbar(.hidden, for: .navigationBar)
       .navigationDestination(for: String.self) { name in
-        AutomationList(title: name, tasks: groups[name] ?? [], byType: byType)
+        AutomationList(title: name, tasks: groups[name] ?? [], byType: byType, zone: inventory.zone)
       }
       .refreshable { await store.load() }
       .scrollDismissesKeyboard(.immediately)
