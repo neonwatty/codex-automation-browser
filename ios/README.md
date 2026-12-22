@@ -1,10 +1,10 @@
 # Bonsai for iOS
 
-Projects and Types use the same read-only [BonsaiKit](../Shared) inventory. The generated app links the local package directly. Tap through to schedules, statuses and run metadata. The app keeps the inventory and OAuth access token in memory. Disconnect clears both. A public client identifier is the only OAuth value saved to preferences.
+Projects and Types use the same read-only [BonsaiKit](../Shared) inventory. The generated app links the local package directly. Search by group or automation and use Filter to show scheduled, paused or missing-next-run items. Apply updates the current tab and Cancel discards the draft. Tap through to schedules, statuses and run metadata. The app keeps the inventory and OAuth access token in memory. Disconnect clears both. A public client identifier is the only OAuth value saved to preferences.
 
 ## Refresh the inventory
 
-Pull down from the top of Projects or Types until the spinner appears, then release. You can also tap Refresh in the top left from anywhere in either directory. Both controls request the same inventory and preserve your tab and search. Only one request runs at a time.
+Pull down from the top of Projects or Types until the spinner appears, then release. You can also tap Refresh beside the title at the top of either directory. Both controls request the same inventory and preserve your tab and search. Only one request runs at a time.
 
 The **Updated** time shows when the device last received and decoded a response. The **Read** time at the bottom comes from the Mac and has minute precision in the displayed time zone. Two successful refreshes in the same minute can have identical footers. A temporary failure keeps the last inventory and shows an error above the list. Retry with either control. If Access rejects the session, the app clears the inventory and asks you to sign in again.
 
@@ -17,7 +17,7 @@ xcodegen generate
 open AutomationBrowser.xcodeproj
 ```
 
-For local testing, start `npm run live` from the repository root. In the scheme's Run arguments, add `--local`. Only a Debug build on Simulator supports that flag, which reads the Mac's loopback server on port 4319. This test does not exercise Cloudflare. Remove the argument for a remote test. Normal builds never switch to loopback after failed authentication.
+For a synthetic sample, launch the Debug simulator with `--browse-fixture`. For local testing, start `npm run live` from the repository root. In the scheme's Run arguments, add `--local`. Only a Debug build on Simulator supports that flag, which reads the Mac's loopback server on port 4319. This test does not exercise Cloudflare. Remove the argument for a remote test. Normal builds never switch to loopback after failed authentication.
 
 ## Remote proof of concept
 
@@ -46,4 +46,4 @@ xcodebuild test -scheme AutomationBrowser -destination 'platform=iOS Simulator,n
 
 Unit tests cover callback validation, repeated authenticated reads, retry, access expiry and grouping. The UI test uses a changing in-memory fixture in the Debug simulator to check both controls on both tabs. It needs no local server, credentials or private data.
 
-For an owner check, launch without simulator arguments and sign in. Confirm the Disconnect button is present. Pull and then tap Refresh on each tab. Check that Updated advances after each response and that Read advances across a minute boundary. Compare the inventory count with the Mac reader. Keep live test results and screenshots out of source control.
+For an owner check, launch without simulator arguments and sign in. Confirm More offers Disconnect. Pull and then tap Refresh on each tab. Check that Updated advances after each response and that Read advances across a minute boundary. Compare the inventory count with the Mac reader. Keep live test results and screenshots out of source control.

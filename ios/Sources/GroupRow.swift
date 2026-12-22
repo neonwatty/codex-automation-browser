@@ -6,25 +6,45 @@ struct GroupRow: View {
   let tasks: [Automation]
   let byType: Bool
 
+  private var icon: (String, Color) {
+    guard byType else { return ("folder.fill", .teal) }
+    switch name {
+    case "Issue Triage": return ("checklist", .teal)
+    case "Code Health": return ("stethoscope", .indigo)
+    case "Dependabot": return ("shippingbox.fill", .orange)
+    case "Growth & Analytics", "Product Analytics": return ("chart.bar.fill", .blue)
+    case "Production Health": return ("shield.fill", .purple)
+    case "Follow-ups": return ("clock.fill", .indigo)
+    default: return ("tag.fill", .teal)
+    }
+  }
+
   var body: some View {
     let counts = StatusCounts(tasks)
-    HStack(spacing: 14) {
-      Image(systemName: byType ? "tag.fill" : "folder.fill")
-        .foregroundStyle(.teal)
-        .padding(10)
-        .background(.teal.opacity(0.12), in: .rect(cornerRadius: 12))
+    HStack(spacing: 12) {
+      Image(systemName: icon.0)
+        .foregroundStyle(icon.1)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .frame(width: 38, height: 38)
+        .background(icon.1.opacity(0.13), in: .rect(cornerRadius: 11))
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
         Text(name).font(.headline)
-        Text("\(counts.scheduled) scheduled · \(counts.paused) paused")
+        if counts.scheduled + counts.paused > 0 {
+          Text(
+            [
+              counts.scheduled > 0 ? "\(counts.scheduled) scheduled" : nil,
+              counts.paused > 0 ? "\(counts.paused) paused" : nil,
+            ]
+            .compactMap { $0 }.joined(separator: " · ")
+          )
           .font(.subheadline).foregroundStyle(.secondary)
+        }
         if counts.missing > 0 {
-          Label("\(counts.missing) without a next run", systemImage: "clock.badge.exclamationmark")
-            .font(.caption).foregroundStyle(.orange)
+          Text("\(counts.missing) without a next run")
+            .font(.subheadline)
         }
       }
-      Spacer()
-      Text(counts.total, format: .number).foregroundStyle(.secondary)
     }
     .padding(.vertical, 5)
     .accessibilityElement(children: .combine)

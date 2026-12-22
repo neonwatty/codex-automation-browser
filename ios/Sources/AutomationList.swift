@@ -24,6 +24,7 @@ struct AutomationList: View {
       }
     }
     .navigationTitle(title)
+    .toolbar(.visible, for: .navigationBar)
     .navigationDestination(for: Automation.self) { task in
       AutomationDetail(task: task)
     }
