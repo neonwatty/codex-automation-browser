@@ -14,7 +14,7 @@ struct AutomationList: View {
           ForEach(groups[group] ?? []) { task in
             NavigationLink(value: task) {
               VStack(alignment: .leading, spacing: 6) {
-                Text(task.name).font(.headline)
+                Text(byType ? task.name : task.browsingName).font(.headline)
                 Text(task.nextRun.isEmpty ? task.status : task.nextRun)
                   .font(.subheadline).foregroundStyle(.secondary)
               }
