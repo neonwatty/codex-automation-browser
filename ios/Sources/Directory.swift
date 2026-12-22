@@ -47,7 +47,9 @@ struct Directory: View {
       .refreshable { await store.load() }
       .scrollDismissesKeyboard(.immediately)
       .sheet(isPresented: $showingFilter) {
-        StatusFilter(tasks: inventory.tasks, selection: $filter)
+        let results = inventory.groups(byType: byType, query: query)
+        let keys = Set(results.values.joined().map(\.key))
+        StatusFilter(tasks: inventory.tasks.filter { keys.contains($0.key) }, selection: $filter)
       }
     }
   }
