@@ -27,6 +27,12 @@ Try filtering by project, workflow and date. Needs attention reflects the curren
 
 Tap a report to mark it read and expand its evidence, actions and any next step. View schedule opens the matching sample schedule. Swipe right to flag or unflag and left to archive or restore. The expanded buttons and the context menu offer the same actions. Archiving keeps a run’s flag. Undo reverses the latest flag or archive change. These interactions stay in memory and reset on relaunch. They never update Codex.
 
+### Preview Coverage
+
+With `--runs-fixture`, open Orchard in Projects and choose Coverage, or open Coverage in Types to compare all four sample projects. Toggle between matrix and list. VoiceOver and larger text use the list automatically. Scheduled cells open the existing automation. Unknown and excluded workflows stay out of the gap count.
+
+Open a gap to see why the sample marks that workflow as applicable. All scope decisions and prompts are fictional.
+
 ## Remote proof of concept
 
 Configure a self-hosted [Cloudflare Access application with Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/) and an explicit native redirect URI of `com.automationbrowser.mobile:/oauth/callback`. Keep the existing owner policy and origin assertion checks in place. The app uses dynamic client registration, authorization code with PKCE, and a resource indicator for the configured application origin. It requires an exact state and callback match. It never follows login redirects in the API client.

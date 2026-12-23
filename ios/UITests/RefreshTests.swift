@@ -29,6 +29,7 @@ final class RefreshTests: XCTestCase {
     XCTAssertTrue(status.label.contains("Updated"))
     for (index, tab) in ["Projects", "Types"].enumerated() {
       app.tabBars.buttons[tab].tap()
+      XCTAssertFalse(app.buttons["coverage.open"].exists)
       XCTAssertTrue(app.staticTexts["Read \(2 * index + 1)"].waitForExistence(timeout: 5))
       let start = directory.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
       let end = directory.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
