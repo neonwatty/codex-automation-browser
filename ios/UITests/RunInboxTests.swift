@@ -92,5 +92,93 @@ final class RunInboxTests: XCTestCase {
     XCTAssertTrue(row.label.contains("database driver"))
     XCTAssertLessThanOrEqual(row.frame.maxX, app.frame.maxX)
     XCTAssertGreaterThan(row.frame.height, 145)
+    row.swipeRight(velocity: .fast)
+    let flag = app.buttons["flag.driver"]
+    if flag.isHittable { flag.tap() }
+    let undo = app.buttons["Undo"]
+    XCTAssertTrue(undo.waitForExistence(timeout: 5))
+    XCTAssertTrue(undo.isHittable)
+    XCTAssertLessThanOrEqual(app.staticTexts["Run flagged"].frame.maxY, undo.frame.minY)
+    undo.tap()
+    XCTAssertFalse(row.label.contains("Flagged"))
+  }
+
+  @MainActor
+  func testOpenEvidenceAndLinkedSchedule() throws {
+    let app = launch()
+    let run = app.buttons["run.driver"]
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+    XCTAssertTrue(run.label.contains("Unread"), run.label)
+    run.tap()
+    let evidence = app.staticTexts.containing(
+      NSPredicate(format: "label CONTAINS %@", "Four builds passed")
+    ).firstMatch
+    XCTAssertTrue(evidence.waitForExistence(timeout: 5))
+    XCTAssertFalse(run.label.contains("Unread"))
+    try app.performAccessibilityAudit(for: [.textClipped, .hitRegion])
+    let schedule = app.buttons["schedule.driver"]
+    reveal(schedule, in: app)
+    schedule.tap()
+    XCTAssertTrue(app.staticTexts["Dependabot"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["River"].exists)
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(evidence.waitForExistence(timeout: 5))
+    XCTAssertFalse(run.label.contains("Unread"))
+  }
+
+  @MainActor
+  func testSwipeArchiveUndoAndFlag() {
+    let app = launch()
+    let run = app.buttons["run.driver"]
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+    run.swipeLeft(velocity: .fast)
+    if app.buttons["archive.driver"].isHittable { app.buttons["archive.driver"].tap() }
+    let undo = app.buttons["Undo"]
+    XCTAssertTrue(undo.waitForExistence(timeout: 3))
+    XCTAssertFalse(run.exists)
+    undo.tap()
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+    run.swipeRight(velocity: .fast)
+    if app.buttons["flag.driver"].isHittable { app.buttons["flag.driver"].tap() }
+    XCTAssertTrue(undo.waitForExistence(timeout: 3))
+    XCTAssertTrue(run.label.contains("Flagged"), run.label)
+    app.segmentedControls.buttons["Flagged"].tap()
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+  }
+
+  @MainActor
+  func testArchiveAndRestoreWithButtons() {
+    let app = launch()
+    let run = app.buttons["run.upload"]
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+    run.tap()
+    let archive = app.buttons["archive.upload"]
+    reveal(archive, in: app)
+    archive.tap()
+    XCTAssertTrue(app.staticTexts["Run archived"].waitForExistence(timeout: 4))
+    XCTAssertFalse(run.exists)
+    app.swipeDown()
+    app.segmentedControls.buttons["Flagged"].tap()
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+    XCTAssertTrue(run.label.contains("Archived"), run.label)
+    run.tap()
+    reveal(archive, in: app)
+    XCTAssertEqual(archive.label, "Restore")
+    archive.tap()
+    XCTAssertTrue(app.staticTexts["Moved to inbox"].waitForExistence(timeout: 4))
+    app.swipeDown()
+    app.segmentedControls.buttons["Inbox"].tap()
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+    XCTAssertTrue(run.label.contains("Flagged"))
+    XCTAssertFalse(run.label.contains("Archived"))
+  }
+
+  @MainActor
+  private func reveal(_ button: XCUIElement, in app: XCUIApplication) {
+    for _ in 0..<3 {
+      if button.isHittable && button.frame.maxY < app.tabBars.firstMatch.frame.minY { return }
+      app.swipeUp()
+    }
+    XCTAssertTrue(button.isHittable)
   }
 }
