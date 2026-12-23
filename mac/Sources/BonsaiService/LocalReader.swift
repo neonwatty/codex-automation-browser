@@ -104,11 +104,11 @@ public struct LocalReader: Sendable {
     }
   }
 
-  private func opaque(_ id: String) -> String {
+  func opaque(_ id: String) -> String {
     SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
   }
 
-  private func query<T>(_ path: String, _ body: (Database) throws -> T) throws -> T {
+  func query<T>(_ path: String, _ body: (Database) throws -> T) throws -> T {
     let source = home.appending(path: path).path
     if let result = try ColdDatabase.readIfClosed(source, body) { return result }
     var config = Configuration()
@@ -122,28 +122,30 @@ public struct LocalReader: Sendable {
 
   private func threadFolders(_ tasks: [TaskRow]) -> [String: String] {
     let ids = Set(tasks.compactMap { $0.kind == "heartbeat" ? $0.targetThreadId : nil })
+    return threadValues(ids, sql: "SELECT cwd FROM threads WHERE id=?")
+  }
+
+  func threadValues(_ ids: Set<String>, sql: String) -> [String: String] {
     guard !ids.isEmpty else { return [:] }
-    // This second database is optional. Only fetch the target folders.
-    let sql = "SELECT cwd FROM threads WHERE id=?"
     let file = "state_5.sqlite"
     do {
       let path = home.appending(path: file).path
       let large = try ColdDatabase.readLargeThreads(path) { database in
-        try indexedFolders(database, sql: sql, ids: ids)
+        try indexedValues(database, sql: sql, ids: ids)
       }
       if let large { return large }
       return try query(file) { database in
         let lookup = try database.makeStatement(sql: sql)
-        var folders = [String: String]()
+        var values = [String: String]()
         for id in ids where !id.isEmpty {
-          folders[id] = try String.fetchOne(lookup, arguments: [id])
+          values[id] = try String.fetchOne(lookup, arguments: [id])
         }
-        return folders
+        return values
       }
     } catch { return [:] }
   }
 
-  private func indexedFolders(
+  private func indexedValues(
     _ database: OpaquePointer, sql: String, ids: Set<String>
   ) throws -> [String: String] {
     var statement: OpaquePointer?
@@ -151,7 +153,7 @@ public struct LocalReader: Sendable {
     guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK else {
       throw ColdDatabase.Failure.unavailable
     }
-    var folders = [String: String]()
+    var values = [String: String]()
     for id in ids where !id.isEmpty {
       try id.withCString { bytes in
         defer {
@@ -169,15 +171,15 @@ public struct LocalReader: Sendable {
           }
           let length = Int(sqlite3_column_bytes(statement, 0))
           let buffer = UnsafeBufferPointer(start: text, count: length)
-          guard let folder = String(bytes: buffer, encoding: .utf8) else {
+          guard let value = String(bytes: buffer, encoding: .utf8) else {
             throw ColdDatabase.Failure.unavailable
           }
-          folders[id] = folder
+          values[id] = value
         default: throw ColdDatabase.Failure.unavailable
         }
       }
     }
-    return folders
+    return values
   }
 }
 

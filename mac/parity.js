@@ -178,3 +178,46 @@ test(
     );
   },
 );
+
+test("only the authenticated owner can read reports and individual prompts", async (t) => {
+  const { home, env } = fixture(t);
+  const policy = syntheticPolicy(home);
+  const auth = policy.identity();
+  const preview = await serve(t, env);
+  const origin = await serve(
+    t,
+    { ...env, BONSAI_ACCESS: policy.file },
+    "origin",
+  );
+  const inventory = await origin("/data", auth);
+  const { tasks } = JSON.parse(inventory.body);
+  assert.doesNotMatch(inventory.body, /prompt|summary/i);
+  const task = tasks.find((item) => item.name === "A");
+  const path = "/prompt/" + task.key;
+  for (const resource of ["/audit", path]) {
+    assert.equal((await preview(resource)).status, 404);
+    assert.equal((await origin(resource)).status, 403);
+    assert.equal(
+      (await origin(resource, policy.identity({ email: "other" }))).status,
+      403,
+    );
+    assert.equal((await origin(resource, auth, "POST")).status, 404);
+    assert.equal(
+      (await origin(resource, auth)).headers["cache-control"],
+      "private, no-store",
+    );
+  }
+  assert.deepEqual(JSON.parse((await origin(path, auth)).body), {
+    prompt: "prompt",
+  });
+  assert.equal((await origin("/prompt/secret-a", auth)).status, 404);
+  const reports = JSON.parse((await origin("/audit", auth)).body);
+  assert.deepEqual(
+    reports,
+    task.runs.map(({ key }) => ({
+      taskKey: task.key,
+      runKey: key,
+      inboxSummary: "summary",
+    })),
+  );
+});
