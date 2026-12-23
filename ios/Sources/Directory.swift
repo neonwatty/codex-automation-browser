@@ -2,6 +2,7 @@ import BonsaiKit
 import SwiftUI
 
 struct Directory: View {
+  @Environment(\.dynamicTypeSize) private var textSize
   @Environment(BrowserStore.self) private var store
   @State private var query = ""
   @State private var filter: ScheduleState?
@@ -70,7 +71,11 @@ struct Directory: View {
       HStack(spacing: 8) {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
         TextField(
-          byType ? "Find a type or automation" : "Find a project or automation", text: $query
+          textSize.isAccessibilitySize ? "Search" : (byType ? "Search types" : "Search projects"),
+          text: $query
+        )
+        .accessibilityLabel(
+          byType ? "Search types and automations" : "Search projects and automations"
         )
         .foregroundStyle(.primary)
         .focused($searching)

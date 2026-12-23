@@ -5,6 +5,28 @@ import Testing
 
 @MainActor
 struct ConnectionTests {
+  #if DEBUG && targetEnvironment(simulator)
+    @Test func refreshDuringReadDoesNotStartAnotherRequest() async {
+      let store = BrowserStore()
+      var reads = 0
+      store.simulatorRead = { [weak store] in
+        reads += 1
+        if reads == 1 {
+          await store?.load()
+          #expect(store?.loading == true)
+          #expect(store?.updatedAt == nil)
+        }
+        return .init(tasks: [], label: "Fresh", zone: "UTC")
+      }
+
+      await store.load()
+      #expect(reads == 1)
+      #expect(store.inventory?.label == "Fresh")
+      #expect(store.updatedAt != nil)
+      #expect(!store.loading)
+    }
+  #endif
+
   @Test func loginRefreshRetryAndExpiry() async throws {
     let host = "automation.example.org"
     let origin = "https://" + host
