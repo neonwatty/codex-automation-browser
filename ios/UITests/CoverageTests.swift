@@ -49,14 +49,45 @@ final class CoverageTests: XCTestCase {
   }
 
   @MainActor
-  func testProjectCoverage() {
+  func testMatrixAndReference() {
+    let app = launch("Types")
+    tap("coverage.open", in: app)
+    let gap = "matrix.Orchard — Dependabot"
+    tap(gap, in: app)
+    XCTAssertTrue(app.buttons["draft.adapt"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["draft.adapt"].isSelected)
+    app.swipeUp()
+    tap("draft.reference", in: app)
+    app.buttons["River"].tap()
+    app.buttons["draft.review"].tap()
+    let prompt = app.staticTexts["draft.prompt"]
+    XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+    XCTAssertTrue(prompt.label.contains("For Orchard"))
+    XCTAssertTrue(prompt.label.contains("River"))
+    let timing = app.descendants(matching: .any)["draft.timing"]
+    XCTAssertTrue(timing.label.contains("10:00"), timing.label)
+    let authority = app.descendants(matching: .any)["draft.authority"]
+    XCTAssertTrue(authority.label.contains("Report only"), authority.label)
+    XCTAssertFalse(app.buttons["Send to Codex"].exists)
+  }
+
+  @MainActor
+  func testProjectFreshDraft() {
     let app = launch("Projects")
     tap("group.Orchard", in: app)
     tap("coverage.open", in: app)
     XCTAssertTrue(app.staticTexts["Orchard coverage"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["coverage.layout"].exists)
     tap("coverage.Orchard — Dependabot", in: app)
-    XCTAssertTrue(app.staticTexts["Gap"].waitForExistence(timeout: 5))
+    tap("draft.fresh", in: app)
+    XCTAssertFalse(app.buttons["draft.reference"].exists)
+    app.buttons["draft.review"].tap()
+    XCTAssertTrue(app.staticTexts["draft.prompt"].waitForExistence(timeout: 5))
+    let basis = app.descendants(matching: .any)["draft.basis"]
+    XCTAssertTrue(basis.label.contains("New prompt"), basis.label)
+    XCTAssertFalse(app.staticTexts["draft.prompt"].label.contains("Juniper"))
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(app.buttons["draft.fresh"].isSelected)
   }
 
   @MainActor
@@ -77,7 +108,65 @@ final class CoverageTests: XCTestCase {
     let app = launch("Types", large: true)
     tap("coverage.open", in: app)
     XCTAssertFalse(app.buttons["coverage.layout"].exists)
-    tap("coverage.Juniper — Issue Triage", in: app)
-    XCTAssertTrue(app.staticTexts["Gap"].waitForExistence(timeout: 5))
+    tap("coverage.Meadow — First exports", in: app)
+    XCTAssertTrue(app.staticTexts["First exports"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["draft.adapt"].exists)
+  }
+
+  @MainActor
+  func testUnavailablePromptUsesOnlyFreshDraft() {
+    let app = launch("Projects")
+    tap("group.Orchard", in: app)
+    tap("coverage.open", in: app)
+    tap("coverage.Orchard — Production Health", in: app)
+    XCTAssertTrue(app.buttons["draft.fresh"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["draft.adapt"].exists)
+    app.buttons["draft.review"].tap()
+    let prompt = app.staticTexts["draft.prompt"]
+    XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+    XCTAssertTrue(prompt.label.contains("Sentry"))
+    XCTAssertTrue(prompt.label.contains("Report only"))
+  }
+
+  @MainActor
+  func testLongNotePreservesInputUntilCorrected() {
+    let app = launch("Projects")
+    tap("group.Orchard", in: app)
+    tap("coverage.open", in: app)
+    tap("coverage.Orchard — Production Health", in: app)
+    app.swipeUp()
+    let note = app.descendants(matching: .any)["draft.note"]
+    note.tap()
+    let text = String(repeating: "Sample ", count: 34) + "End"
+    note.typeText(text)
+    let review = app.buttons["draft.review"]
+    XCTAssertTrue(app.descendants(matching: .any)["draft.overLimit"].waitForExistence(timeout: 5))
+    XCTAssertFalse(review.exists)
+    XCTAssertEqual(note.value as? String, text)
+    note.typeText(XCUIKeyboardKey.delete.rawValue)
+    XCTAssertTrue(review.waitForExistence(timeout: 5))
+    review.tap()
+    app.swipeUp()
+    let reviewed = app.staticTexts["draft.reviewedNote"]
+    XCTAssertTrue(reviewed.waitForExistence(timeout: 5))
+    XCTAssertEqual(reviewed.label, String(text.dropLast()))
+  }
+
+  @MainActor
+  func testSuggestionFromRun() {
+    let app = launch("Runs")
+    tap("run.visits", in: app)
+    tap("suggestion.visits", in: app)
+    XCTAssertTrue(app.staticTexts["First exports"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["2026-12-22 08:02 MST"].exists)
+    tap("draft.existing", in: app)
+    XCTAssertTrue(app.staticTexts["Growth & Analytics"].waitForExistence(timeout: 5))
+    app.navigationBars.buttons.firstMatch.tap()
+    app.buttons["draft.review"].tap()
+    XCTAssertTrue(app.staticTexts["draft.prompt"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["draft.prompt"].label.contains("For Meadow"))
+    app.navigationBars.buttons.firstMatch.tap()
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(app.buttons["suggestion.visits"].waitForExistence(timeout: 5))
   }
 }

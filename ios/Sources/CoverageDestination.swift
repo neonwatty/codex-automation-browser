@@ -7,11 +7,12 @@
     var body: some View {
       if let task = RunSamples.inventory.tasks.first(where: { $0.key == entry.id }) {
         AutomationDetail(task: task, zone: RunSamples.inventory.zone)
+      } else if entry.canDraft {
+        SampleRequestView(target: entry)
       } else {
         ContentUnavailableView(
           entry.status.rawValue,
-          systemImage: entry.status == .gap
-            ? "plus.circle" : entry.status == .excluded ? "minus.circle" : "questionmark.circle",
+          systemImage: entry.status == .excluded ? "minus.circle" : "questionmark.circle",
           description: Text(entry.id + "\n" + entry.reason)
         )
         .toolbar(.visible, for: .navigationBar)

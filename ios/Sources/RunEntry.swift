@@ -7,6 +7,7 @@
     @Binding var mailbox: RunMailbox
     let run: RunReport
     let openSchedule: () -> Void
+    let openSuggestion: (CoverageSample) -> Void
 
     private var expanded: Bool { mailbox.expandedID == run.id }
 
@@ -61,6 +62,14 @@
           Text(run.timestamp + " MST").font(.caption).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+        if let suggestion = CoverageSample.suggestion(for: run) {
+          Button {
+            openSuggestion(suggestion)
+          } label: {
+            Label("Review suggestion", systemImage: "lightbulb").frame(minHeight: 44)
+          }
+          .accessibilityIdentifier("suggestion." + run.id)
+        }
         schedule
         Divider()
         let layout =

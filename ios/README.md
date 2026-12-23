@@ -27,11 +27,13 @@ Try filtering by project, workflow and date. Needs attention reflects the curren
 
 Tap a report to mark it read and expand its evidence, actions and any next step. View schedule opens the matching sample schedule. Swipe right to flag or unflag and left to archive or restore. The expanded buttons and the context menu offer the same actions. Archiving keeps a run’s flag. Undo reverses the latest flag or archive change. These interactions stay in memory and reset on relaunch. They never update Codex.
 
-### Preview Coverage
+### Preview Coverage and individual requests
 
 With `--runs-fixture`, open Orchard in Projects and choose Coverage, or open Coverage in Types to compare all four sample projects. Toggle between matrix and list. VoiceOver and larger text use the list automatically. Scheduled cells open the existing automation. Unknown and excluded workflows stay out of the gap count.
 
-Open a gap to see why the sample marks that workflow as applicable. All scope decisions and prompts are fictional.
+Try Orchard’s Dependabot gap. Adapt Juniper or River, or start from scratch. Review the timing, source, proposed prompt and report-only authority. A reference with unavailable instructions cannot be adapted. To compare a suggestion with an existing schedule, open Meadow’s Growth & Analytics report in Runs and choose Review suggestion. The same weekly first-export suggestion appears in Coverage with the source run and a possible overlap warning.
+
+All scope, instructions and suggestions are fictional. Drafts are temporary and cannot be submitted.
 
 ## Remote proof of concept
 

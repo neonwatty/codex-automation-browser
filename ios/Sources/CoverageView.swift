@@ -34,7 +34,11 @@
   extension Array where Element == CoverageSample {
     fileprivate var coverageSummary: String {
       let gaps = count { $0.status == .gap }
-      return gaps == 1 ? "1 gap" : "\(gaps) gaps"
+      let suggestions = count { $0.status == .suggested }
+      return [
+        gaps == 1 ? "1 gap" : "\(gaps) gaps",
+        suggestions == 1 ? "1 suggestion" : suggestions > 1 ? "\(suggestions) suggestions" : nil,
+      ].compactMap { $0 }.joined(separator: " · ")
     }
   }
 
@@ -68,6 +72,7 @@
               .listRowInsets(EdgeInsets(top: 12, leading: 10, bottom: 12, trailing: 10))
           }
         }
+        rows(.suggested, "Suggested by Codex")
         rows(.gap, "Review gaps")
         rows(.scheduled, matrix ? "Other schedules" : "Scheduled")
         rows(.excluded, "Excluded")
@@ -185,6 +190,7 @@
     private var style: (String, Color) {
       switch status {
       case .scheduled: ("checkmark.circle.fill", .teal)
+      case .suggested: ("lightbulb.fill", .purple)
       case .gap: ("plus.circle", .orange)
       case .excluded: ("minus", .secondary)
       case .unknown: ("questionmark", .secondary)
@@ -196,7 +202,7 @@
         .font(.body.weight(.semibold))
         .foregroundStyle(style.1)
         .frame(width: 32, height: 32)
-        .background(style.1.opacity(status == .gap ? 0.12 : 0), in: .circle)
+        .background(style.1.opacity(status == .gap || status == .suggested ? 0.12 : 0), in: .circle)
     }
   }
 
