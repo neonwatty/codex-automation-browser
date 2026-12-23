@@ -19,7 +19,8 @@
                 .accessibilityHidden(true)
               VStack(alignment: .leading, spacing: 4) {
                 Text("Coverage").font(.headline)
-                Text(entries.coverageSummary).font(.subheadline).foregroundStyle(.secondary)
+                Text((project == nil ? "All types · " : "") + entries.coverageSummary)
+                  .font(.subheadline).foregroundStyle(.secondary)
               }
             }
             .padding(.vertical, 5)
