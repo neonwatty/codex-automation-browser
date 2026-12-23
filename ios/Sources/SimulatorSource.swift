@@ -38,6 +38,9 @@
     }
 
     static func reader(arguments: [String]) -> (() async throws -> Inventory)? {
+      if arguments.contains(RunSamples.argument) {
+        return { RunSamples.inventory }
+      }
       if arguments.contains("--browse-fixture") {
         return { Self.example }
       }

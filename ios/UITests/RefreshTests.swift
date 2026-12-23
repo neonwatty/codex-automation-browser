@@ -23,6 +23,7 @@ final class RefreshTests: XCTestCase {
     continueAfterFailure = false
     let directory = app.collectionViews.firstMatch
     XCTAssertTrue(directory.waitForExistence(timeout: 10))
+    XCTAssertFalse(app.tabBars.buttons["Runs"].exists)
     let status = app.descendants(matching: .any)["inventory.status"]
     XCTAssertTrue(status.waitForExistence(timeout: 5))
     XCTAssertTrue(status.label.contains("Updated"))

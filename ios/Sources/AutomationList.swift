@@ -100,9 +100,18 @@ struct NextRun: View {
   let zone: String?
   var includeLabel = false
 
+  private func referenceDate(_ now: Date) -> Date {
+    #if DEBUG && targetEnvironment(simulator)
+      if ProcessInfo.processInfo.arguments.contains(RunSamples.argument) {
+        return RunSamples.referenceDate ?? now
+      }
+    #endif
+    return now
+  }
+
   var body: some View {
     TimelineView(.periodic(from: .now, by: 60)) { context in
-      let time = ScheduleTime.display(stamp, zone: zone, now: context.date)
+      let time = ScheduleTime.display(stamp, zone: zone, now: referenceDate(context.date))
       if includeLabel {
         Text("Next \(time)")
       } else {
