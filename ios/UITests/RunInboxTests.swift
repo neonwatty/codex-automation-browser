@@ -30,7 +30,8 @@ final class RunInboxTests: XCTestCase {
       .sufficientElementDescription, .hitRegion, .textClipped,
     ])
     let digest = app.buttons["digest.Today"]
-    if !digest.isHittable { app.swipeUp() }
+    app.swipeUp()
+    XCTAssertTrue(digest.isHittable)
     XCTAssertTrue(digest.label.contains("3 runs"), digest.label)
     XCTAssertTrue(digest.label.contains("2 automations"))
     XCTAssertFalse(items["run.clean"].exists)
@@ -38,7 +39,9 @@ final class RunInboxTests: XCTestCase {
     XCTAssertTrue(items["run.clean"].waitForExistence(timeout: 5))
     digest.tap()
     let yesterday = app.buttons["day.Yesterday"]
-    if !yesterday.isHittable { app.swipeUp() }
+    if !yesterday.isHittable || yesterday.frame.maxY >= app.tabBars.firstMatch.frame.minY {
+      app.swipeUp()
+    }
     yesterday.tap()
     let missing = items["run.unknown"]
     if !missing.isHittable { app.swipeUp() }
