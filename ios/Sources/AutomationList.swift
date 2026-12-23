@@ -102,7 +102,13 @@ struct NextRun: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 60)) { context in
-      let time = ScheduleTime.display(stamp, zone: zone, now: context.date)
+      #if DEBUG && targetEnvironment(simulator)
+        let sample = ProcessInfo.processInfo.arguments.contains(RunSamples.argument)
+        let reference = sample ? (RunSamples.referenceDate ?? context.date) : context.date
+      #else
+        let reference = context.date
+      #endif
+      let time = ScheduleTime.display(stamp, zone: zone, now: reference)
       if includeLabel {
         Text("Next \(time)")
       } else {

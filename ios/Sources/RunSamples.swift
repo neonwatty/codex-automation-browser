@@ -1,5 +1,6 @@
 #if DEBUG && targetEnvironment(simulator)
   import BonsaiKit
+  import Foundation
 
   struct SampleSchedule: Hashable {
     let project: String
@@ -12,6 +13,9 @@
 
   enum RunSamples {
     static let argument = "--runs-fixture"
+    static let referenceDate = ISO8601DateFormatter().date(
+      from: RunReport.Day.today.date + "T18:00:00Z")
+
     private static let updates = SampleSchedule(
       project: "River", workflow: "Dependabot", cadence: "Tue · 10:00", next: "2026-12-29 10:00")
     private static let triage = SampleSchedule(

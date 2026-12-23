@@ -69,6 +69,18 @@ final class RunInboxTests: XCTestCase {
   }
 
   @MainActor
+  func testScheduleMatchesSampleDay() {
+    let app = launch()
+    app.tabBars.buttons["Projects"].tap()
+    app.buttons["group.Juniper"].tap()
+    app.buttons["automation.Juniper — Production Health"].tap()
+    let next = app.staticTexts.containing(
+      NSPredicate(format: "label BEGINSWITH %@", "Next Today")
+    ).firstMatch
+    XCTAssertTrue(next.waitForExistence(timeout: 5))
+  }
+
+  @MainActor
   func testLargeInbox() {
     let app = launch(large: true)
     let row = app.descendants(matching: .any)["run.driver"]
