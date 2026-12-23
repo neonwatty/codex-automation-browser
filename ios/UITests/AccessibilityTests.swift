@@ -57,6 +57,13 @@ final class AccessibilityTests: XCTestCase {
     XCTAssertGreaterThan(title.frame.height, 45)
     XCTAssertLessThanOrEqual(title.frame.maxX, app.frame.maxX)
     XCTAssertGreaterThanOrEqual(title.frame.minX, app.frame.minX)
+    let next = app.staticTexts.containing(
+      NSPredicate(format: "label BEGINSWITH %@ AND label != %@", "Next ", "Next run")
+    ).firstMatch
+    XCTAssertTrue(next.waitForExistence(timeout: 5))
+    XCTAssertGreaterThanOrEqual(next.frame.minY, title.frame.maxY)
+    XCTAssertLessThanOrEqual(next.frame.maxX, app.frame.maxX)
+    XCTAssertGreaterThanOrEqual(next.frame.minX, app.frame.minX)
   }
 
   @MainActor
