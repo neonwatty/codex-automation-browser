@@ -43,6 +43,11 @@ struct AutomationDetail: View {
           )
         }
       }
+      #if DEBUG && targetEnvironment(simulator)
+        if let sample = CoverageSample.currentSchedule(task.key) {
+          Section("Sample instructions") { SamplePrompt(schedule: sample) }
+        }
+      #endif
       history
       Section {
         DisclosureGroup("Details") {

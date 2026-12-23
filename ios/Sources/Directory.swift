@@ -21,6 +21,9 @@ struct Directory: View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         }
+        #if DEBUG && targetEnvironment(simulator)
+          if byType { CoverageLink() }
+        #endif
         Section {
           if groups.isEmpty {
             ContentUnavailableView(

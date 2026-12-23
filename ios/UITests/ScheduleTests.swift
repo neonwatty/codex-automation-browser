@@ -15,6 +15,7 @@ final class ScheduleTests: XCTestCase {
     XCTAssertFalse(app.buttons["automation.2"].exists)
     let schedule = app.buttons["automation.1"]
     XCTAssertTrue(schedule.waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["coverage.open"].exists)
     schedule.tap()
     let latest = app.staticTexts.containing(
       NSPredicate(format: "label CONTAINS %@", "Review the upload retry policy")
