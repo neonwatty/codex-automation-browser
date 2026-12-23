@@ -5,6 +5,7 @@
     @State private var selected: SampleSchedule?
     @State private var note = ""
     @State private var preview: SampleRequest?
+    @FocusState private var editingNote: Bool
     let target: CoverageSample
     private let noteLimit = 240
 
@@ -14,6 +15,22 @@
     }
 
     var body: some View {
+      ScrollViewReader { proxy in
+        form
+          .onReceive(
+            NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)
+          ) { _ in
+            if editingNote { proxy.scrollTo("note", anchor: .center) }
+          }
+      }
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar(.visible, for: .navigationBar)
+      .navigationDestination(item: $preview) { request in
+        SampleReview(request: request)
+      }
+    }
+
+    private var form: some View {
       List {
         Section {
           RequestHeading(
@@ -48,11 +65,6 @@
       }
       .listSectionSpacing(16)
       .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar(.visible, for: .navigationBar)
-      .navigationDestination(item: $preview) { request in
-        SampleReview(request: request)
-      }
     }
 
     @ViewBuilder private var reviewControl: some View {
@@ -82,6 +94,8 @@
       Section {
         TextField("Optional note", text: $note, axis: .vertical)
           .lineLimit(2...4)
+          .focused($editingNote)
+          .id("note")
           .accessibilityIdentifier("draft.note")
       } footer: {
         Text("Up to \(noteLimit) characters. Drafts are report only. Permissions never carry over.")
