@@ -98,7 +98,7 @@ final class RunInboxTests: XCTestCase {
     let undo = app.buttons["Undo"]
     XCTAssertTrue(undo.waitForExistence(timeout: 5))
     XCTAssertTrue(undo.isHittable)
-    XCTAssertLessThanOrEqual(app.staticTexts["Flagged for follow-up"].frame.maxY, undo.frame.minY)
+    XCTAssertLessThanOrEqual(app.staticTexts["Run flagged"].frame.maxY, undo.frame.minY)
     undo.tap()
     XCTAssertFalse(row.label.contains("Flagged"))
   }

@@ -126,7 +126,7 @@
       switch action {
       case .flag:
         reports[index].flagged.toggle()
-        message = reports[index].flagged ? "Flagged for follow-up" : "Flag removed"
+        message = reports[index].flagged ? "Run flagged" : "Flag removed"
       case .archive:
         reports[index].archived.toggle()
         message = reports[index].archived ? "Run archived" : "Moved to inbox"
@@ -137,8 +137,9 @@
 
     mutating func undo() {
       guard let change = lastChange else { return }
+      let keepOpen = expandedID == change.reportID || change.reopen
       perform(change.action, on: change.reportID)
-      if change.reopen, expandedID == nil, visible.contains(where: { $0.id == change.reportID }) {
+      if keepOpen, expandedID == nil, visible.contains(where: { $0.id == change.reportID }) {
         expandedID = change.reportID
       }
       lastChange = nil

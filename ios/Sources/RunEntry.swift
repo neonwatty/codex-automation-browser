@@ -139,6 +139,7 @@
         controls
       }
       .padding(.leading, 16)
+      .padding(.trailing, 8)
       .padding(.vertical, 5)
       .background(.regularMaterial, in: .rect(cornerRadius: 18))
       .padding(.horizontal)

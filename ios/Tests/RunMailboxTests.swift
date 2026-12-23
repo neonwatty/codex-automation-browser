@@ -32,6 +32,7 @@
       mailbox.toggleDetails("driver")
       mailbox.undo()
       let restored = try #require(mailbox.visible.first { $0.id == "driver" })
+      #expect(mailbox.expandedID == "driver")
       #expect(!restored.archived)
       #expect(!restored.unread)
       #expect(restored.flagged)
@@ -39,6 +40,19 @@
       #expect(mailbox.lastChange == nil)
       mailbox.undo()
       #expect(mailbox.visible.contains { $0.id == "driver" })
+    }
+
+    @Test func undoKeepsNewlyOpenedDetailsOnlyWhenStillVisible() {
+      var mailbox = RunMailbox(reports: RunSamples.reports)
+      mailbox.perform(.flag, on: "driver")
+      mailbox.toggleDetails("driver")
+      mailbox.undo()
+      #expect(mailbox.expandedID == "driver")
+      mailbox.perform(.flag, on: "driver")
+      mailbox.folder = .flagged
+      mailbox.toggleDetails("driver")
+      mailbox.undo()
+      #expect(mailbox.expandedID == nil)
     }
 
     @Test func undoDoesNotReplaceAnotherExpandedRun() {
