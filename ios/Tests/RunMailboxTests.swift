@@ -20,6 +20,40 @@
       #expect(mailbox.visible.isEmpty)
     }
 
+    @Test func undoTargetsOnlyTheLastChangeAcrossFolders() throws {
+      var mailbox = RunMailbox(reports: RunSamples.reports)
+      mailbox.perform(.flag, on: "driver")
+      mailbox.perform(.archive, on: "driver")
+      #expect(mailbox.badge == 1)
+      mailbox.folder = .flagged
+      let saved = try #require(mailbox.visible.first { $0.id == "driver" })
+      #expect(saved.archived)
+      #expect(saved.unread)
+      mailbox.toggleDetails("driver")
+      mailbox.undo()
+      let restored = try #require(mailbox.visible.first { $0.id == "driver" })
+      #expect(!restored.archived)
+      #expect(!restored.unread)
+      #expect(restored.flagged)
+      #expect(mailbox.badge == 2)
+      #expect(mailbox.lastChange == nil)
+      mailbox.undo()
+      #expect(mailbox.visible.contains { $0.id == "driver" })
+    }
+
+    @Test func undoDoesNotReplaceAnotherExpandedRun() {
+      var mailbox = RunMailbox(reports: RunSamples.reports)
+      mailbox.toggleDetails("upload")
+      mailbox.perform(.flag, on: "upload")
+      #expect(mailbox.expandedID == nil)
+      mailbox.toggleDetails("driver")
+      mailbox.undo()
+      #expect(mailbox.expandedID == "driver")
+      mailbox.filter.project = "Meadow"
+      #expect(mailbox.expandedID == nil)
+      #expect(mailbox.visible.first?.audit.suggestion != nil)
+    }
+
     @Test func sampleSchedulesContainTheirOwnRunsInOrder() {
       let inventory = RunSamples.inventory
       let samples = RunSamples.reports

@@ -2,48 +2,77 @@
   import SwiftUI
 
   struct RunInbox: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     @Binding var mailbox: RunMailbox
+    @State private var selectedSchedule: SampleSchedule?
     @State private var showingFilters = false
     @State private var days = Set<RunReport.Day>()
     @State private var digests = Set<RunReport.Day>()
 
     var body: some View {
       NavigationStack {
-        List {
-          Section {
-            header
-              .listRowBackground(Color.clear)
-              .listRowInsets(EdgeInsets())
-          }
-          if mailbox.visible.isEmpty {
-            empty
-          }
-          if !mailbox.attention.isEmpty {
-            Section {
-              ForEach(mailbox.attention) { run in row(run) }
-            } header: {
-              HStack {
-                Text("Needs attention")
-                Text(mailbox.attention.count, format: .number)
-                  .foregroundStyle(.orange)
-                  .padding(.horizontal, 7)
-                  .background(.orange.opacity(0.13), in: .capsule)
+        ScrollViewReader { proxy in
+          entries
+            .onChange(of: mailbox.expandedID) { _, id in
+              guard let id else { return }
+              withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                proxy.scrollTo(id, anchor: textSize.isAccessibilitySize ? .top : .center)
               }
-              .foregroundStyle(.primary)
-              .accessibilityElement(children: .combine)
-              .accessibilityIdentifier("runs.attention")
             }
-          }
-          ForEach(RunReport.Day.allCases, id: \.self) { day in
-            let entries = mailbox.entries(on: day)
-            if !entries.isEmpty { section(day, entries) }
-          }
         }
-        .listSectionSpacing(16)
         .navigationTitle("Runs")
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $selectedSchedule) { schedule in
+          let inventory = RunSamples.inventory
+          if let task = inventory.tasks.first(where: { $0.key == schedule.key }) {
+            AutomationDetail(task: task, zone: inventory.zone)
+          } else {
+            ContentUnavailableView(
+              "Schedule unavailable", systemImage: "calendar.badge.exclamationmark")
+          }
+        }
         .sheet(isPresented: $showingFilters) {
           RunFilterSheet(mailbox: $mailbox, draft: mailbox.filter)
+        }
+      }
+    }
+
+    private var entries: some View {
+      List {
+        Section {
+          header
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+        if mailbox.visible.isEmpty {
+          empty
+        }
+        if !mailbox.attention.isEmpty {
+          Section {
+            ForEach(mailbox.attention) { run in row(run) }
+          } header: {
+            HStack {
+              Text("Needs attention")
+              Text(mailbox.attention.count, format: .number)
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 7)
+                .background(.orange.opacity(0.13), in: .capsule)
+            }
+            .foregroundStyle(.primary)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("runs.attention")
+          }
+        }
+        ForEach(RunReport.Day.allCases, id: \.self) { day in
+          let entries = mailbox.entries(on: day)
+          if !entries.isEmpty { section(day, entries) }
+        }
+      }
+      .listSectionSpacing(16)
+      .safeAreaInset(edge: .bottom) {
+        if let change = mailbox.lastChange {
+          RunUndo(mailbox: $mailbox, change: change)
         }
       }
     }
@@ -165,12 +194,15 @@
     }
 
     private func row(_ run: RunReport) -> some View {
-      RunSummary(run: run, showDay: mailbox.folder == .inbox && run.needsAttention)
-        .accessibilityIdentifier("run." + run.id)
+      RunEntry(mailbox: $mailbox, run: run) {
+        selectedSchedule = run.schedule
+      }
+      .id(run.id)
     }
   }
 
   #Preview("Sample inbox") {
-    RunInbox(mailbox: .constant(RunMailbox(reports: RunSamples.reports))).tint(.teal)
+    @Previewable @State var mailbox = RunMailbox(reports: RunSamples.reports)
+    RunInbox(mailbox: $mailbox).tint(.teal)
   }
 #endif

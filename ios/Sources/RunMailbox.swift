@@ -1,6 +1,14 @@
 #if DEBUG && targetEnvironment(simulator)
   import Foundation
 
+  struct RunAudit {
+    let execution: String
+    let action: String
+    let evidence: String
+    var next: String?
+    var suggestion: String?
+  }
+
   struct RunReport: Identifiable {
     enum Day: String, CaseIterable {
       case today = "Today"
@@ -36,6 +44,7 @@
     let clock: String
     let placement: Placement
     let summary: String
+    let audit: RunAudit
     var unread = false
     var flagged = false
     var archived = false
@@ -82,9 +91,58 @@
       case archive = "Archive"
     }
 
+    enum Action {
+      case flag
+      case archive
+    }
+
+    struct Change: Identifiable {
+      let id = UUID()
+      let reportID: String
+      let action: Action
+      let message: String
+      let reopen: Bool
+    }
+
     var reports: [RunReport]
-    var folder = Folder.inbox
-    var filter = RunFilter()
+    var expandedID: String?
+    var lastChange: Change?
+    var folder = Folder.inbox {
+      didSet { expandedID = nil }
+    }
+    var filter = RunFilter() {
+      didSet { expandedID = nil }
+    }
+
+    mutating func toggleDetails(_ id: String) {
+      guard let index = reports.firstIndex(where: { $0.id == id }) else { return }
+      expandedID = expandedID == id ? nil : id
+      reports[index].unread = false
+    }
+
+    mutating func perform(_ action: Action, on id: String) {
+      guard let index = reports.firstIndex(where: { $0.id == id }) else { return }
+      let message: String
+      switch action {
+      case .flag:
+        reports[index].flagged.toggle()
+        message = reports[index].flagged ? "Flagged for follow-up" : "Flag removed"
+      case .archive:
+        reports[index].archived.toggle()
+        message = reports[index].archived ? "Run archived" : "Moved to inbox"
+      }
+      lastChange = Change(reportID: id, action: action, message: message, reopen: expandedID == id)
+      if expandedID == id { expandedID = nil }
+    }
+
+    mutating func undo() {
+      guard let change = lastChange else { return }
+      perform(change.action, on: change.reportID)
+      if change.reopen, expandedID == nil, visible.contains(where: { $0.id == change.reportID }) {
+        expandedID = change.reportID
+      }
+      lastChange = nil
+    }
 
     var badge: Int {
       reports.count { $0.needsAttention && !$0.archived }

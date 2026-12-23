@@ -50,6 +50,10 @@
           }
           Text(subtitle).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
           Text(run.summary).font(.subheadline)
+          if run.audit.suggestion != nil {
+            Label("Suggested automation", systemImage: "lightbulb")
+              .font(.caption.weight(.medium)).foregroundStyle(.tint)
+          }
           if run.archived {
             Label("Archived", systemImage: "archivebox").font(.caption).foregroundStyle(.secondary)
           }
