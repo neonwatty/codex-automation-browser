@@ -40,3 +40,19 @@ private let quiet = """
   #expect(RunOutcome(quiet + "\nOutcome — Needs attention") == nil)
   #expect(RunOutcome(quiet.replacingOccurrences(of: "Evidence", with: "Summary")) == nil)
 }
+
+@Test func reportPayloadKeepsSourcesSeparate() throws {
+  let records = [
+    RunRecord(
+      taskKey: "a", runKey: "one", original: RunOutcome(quiet), inboxSummary: "Later reply"),
+    RunRecord(
+      taskKey: "a", runKey: "two", original: nil, inboxSummary: String(repeating: "x", count: 501)),
+  ]
+  let data = try JSONEncoder().encode(records)
+  let results = try JSONDecoder().decode([RunRecord].self, from: data)
+  #expect(results.map(\.runKey) == ["one", "two"])
+  #expect(results[0].original?.action == "Checked the queue.")
+  #expect(results[0].inboxSummary == nil)
+  #expect(results[1].original == nil)
+  #expect(results[1].inboxSummary?.count == 500)
+}

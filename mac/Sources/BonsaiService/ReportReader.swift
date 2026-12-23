@@ -22,19 +22,12 @@ extension LocalReader {
           ORDER BY r.created_at DESC, r.thread_id LIMIT 80
           """)
     }
-    let paths: [String: String] =
-      (try? query("state_5.sqlite") { database in
-        let statement = try database.makeStatement(
-          sql: "SELECT rollout_path FROM threads WHERE id=?")
-        var paths = [String: String]()
-        for row in rows where row.standalone {
-          paths[row.thread] = try String.fetchOne(statement, arguments: [row.thread])
-        }
-        return paths
-      }) ?? [:]
+    let paths = threadValues(
+      Set(rows.filter(\.standalone).map(\.thread)),
+      sql: "SELECT rollout_path FROM threads WHERE id=?")
     var budget = 64 * 1024 * 1024
     return rows.map { row in
-      let original = paths[row.thread].flatMap {
+      let original = (row.standalone ? paths[row.thread] : nil).flatMap {
         ScheduledResponse.read(
           home: home, path: $0, thread: row.thread, created: row.created, budget: &budget)
       }

@@ -51,6 +51,23 @@ public struct RunOutcome: Codable, Sendable, Equatable {
       placement = .report
     }
   }
+
+  // Publish only the fields approved for the owner response.
+  public func encode(to encoder: Encoder) throws {
+    var values = encoder.container(keyedBy: CodingKeys.self)
+    try values.encode(execution, forKey: .execution)
+    try values.encode(outcome, forKey: .outcome)
+    try values.encode(finding, forKey: .finding)
+    try values.encode(summary, forKey: .summary)
+    try values.encode(evidence, forKey: .evidence)
+    try values.encode(confidence, forKey: .confidence)
+    try values.encode(action, forKey: .action)
+    try values.encodeIfPresent(next, forKey: .next)
+    try values.encodeIfPresent(suggestion, forKey: .suggestion)
+    try values.encodeIfPresent(human, forKey: .human)
+    try values.encodeIfPresent(owner, forKey: .owner)
+    try values.encode(placement, forKey: .placement)
+  }
 }
 
 public struct RunRecord: Codable, Sendable {
@@ -63,5 +80,14 @@ public struct RunRecord: Codable, Sendable {
     self.runKey = runKey
     self.original = original
     self.inboxSummary = original == nil ? inboxSummary.map { String($0.prefix(500)) } : nil
+  }
+
+  // Publish only the fields approved for the owner response.
+  public func encode(to encoder: Encoder) throws {
+    var values = encoder.container(keyedBy: CodingKeys.self)
+    try values.encode(taskKey, forKey: .taskKey)
+    try values.encode(runKey, forKey: .runKey)
+    try values.encodeIfPresent(original, forKey: .original)
+    try values.encodeIfPresent(inboxSummary, forKey: .inboxSummary)
   }
 }
