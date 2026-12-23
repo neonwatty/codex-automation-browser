@@ -19,6 +19,12 @@ open AutomationBrowser.xcodeproj
 
 For a synthetic sample, launch the Debug simulator with `--browse-fixture`. For local testing, start `npm run live` from the repository root. In the scheme's Run arguments, add `--local`. Only a Debug build on Simulator supports that flag, which reads the Mac's loopback server on port 4319. This test does not exercise Cloudflare. Remove the argument for a remote test. Normal builds never switch to loopback after failed authentication.
 
+### Preview the Runs inbox
+
+Launch a Debug simulator with `--runs-fixture` and tap Runs. The sample day is December 22, 2026 in Phoenix. Projects, Types and Runs share the same fictional schedules. The sample assigns each run to a section in advance. No classifier or network connection is involved. The Runs tab and its data are excluded from device and Release builds.
+
+Try filtering by project, workflow and date. Needs attention reflects the current filters. The tab badge counts all unarchived runs needing attention. Expand a daily digest to see individual routine runs. Open Yesterday to see how a missing summary stays visible.
+
 ## Remote proof of concept
 
 Configure a self-hosted [Cloudflare Access application with Managed OAuth](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/) and an explicit native redirect URI of `com.automationbrowser.mobile:/oauth/callback`. Keep the existing owner policy and origin assertion checks in place. The app uses dynamic client registration, authorization code with PKCE, and a resource indicator for the configured application origin. It requires an exact state and callback match. It never follows login redirects in the API client.
