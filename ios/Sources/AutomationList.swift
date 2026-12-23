@@ -98,10 +98,16 @@ extension ScheduleState {
 struct NextRun: View {
   let stamp: String
   let zone: String?
+  var includeLabel = false
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 60)) { context in
-      Text(ScheduleTime.display(stamp, zone: zone, now: context.date))
+      let time = ScheduleTime.display(stamp, zone: zone, now: context.date)
+      if includeLabel {
+        Text("Next \(time)")
+      } else {
+        Text(time)
+      }
     }
   }
 }

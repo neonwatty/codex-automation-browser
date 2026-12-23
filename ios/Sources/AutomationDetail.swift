@@ -15,10 +15,7 @@ struct AutomationDetail: View {
             .accessibilityAddTraits(.isHeader)
           Label {
             if task.scheduleState == .scheduled {
-              HStack(spacing: 5) {
-                Text("Next")
-                NextRun(stamp: task.nextRun, zone: zone)
-              }
+              NextRun(stamp: task.nextRun, zone: zone, includeLabel: true)
             } else {
               Text(task.scheduleState.rawValue)
             }

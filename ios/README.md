@@ -44,6 +44,8 @@ xcodegen generate
 xcodebuild test -scheme AutomationBrowser -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest'
 ```
 
-Unit tests cover callback validation, repeated authenticated reads, retry, access expiry and grouping. The UI test uses a changing in-memory fixture in the Debug simulator to check both controls on both tabs. It needs no local server, credentials or private data.
+Unit tests cover callback validation, repeated authenticated reads, overlapping refreshes, retry, access expiry and time zones. The Debug simulator UI tests use in-memory samples to check both refresh controls on both tabs, search, filters, navigation, missing next runs and history. They need no local server, credentials or private data.
 
-For an owner check, launch without simulator arguments and sign in. Confirm More offers Disconnect. Pull and then tap Refresh on each tab. Check that Updated advances after each response and that Read advances across a minute boundary. Compare the inventory count with the Mac reader. Keep live test results and screenshots out of source control.
+Run the suite on a small iPhone simulator in light and dark appearances, including a pass with Reduce Motion enabled. The suite exercises search and detail navigation at an accessibility text size. It audits element descriptions, traits, hit regions and clipped text on Projects and an automation with no next run. These checks leave VoiceOver reading order and physical reachability for device testing.
+
+For an approved device check, launch without simulator arguments and sign in over cellular. Use VoiceOver to follow Projects and Types into a schedule and back. Verify focus, status announcements and one-handed access with larger text and Reduce Motion. Confirm More offers Disconnect. Pull and then tap Refresh on each tab. Check that Updated advances after each response and that Read advances across a minute boundary. Compare the inventory count with the Mac reader. Keep live test results and screenshots out of source control.
