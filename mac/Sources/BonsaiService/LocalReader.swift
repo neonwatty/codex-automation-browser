@@ -104,11 +104,11 @@ public struct LocalReader: Sendable {
     }
   }
 
-  private func opaque(_ id: String) -> String {
+  func opaque(_ id: String) -> String {
     SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
   }
 
-  private func query<T>(_ path: String, _ body: (Database) throws -> T) throws -> T {
+  func query<T>(_ path: String, _ body: (Database) throws -> T) throws -> T {
     let source = home.appending(path: path).path
     if let result = try ColdDatabase.readIfClosed(source, body) { return result }
     var config = Configuration()

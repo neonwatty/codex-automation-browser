@@ -63,6 +63,13 @@ public struct Server: HTTPResponder {
     ].allSatisfy { request.headers[.init($0)!] == nil }
   }
 
+  private func ownerData(_ path: String) async throws -> Data? {
+    if path == "/audit" { return try await reader.reports() }
+    let key = String(path.dropFirst("/prompt/".count))
+    guard key.wholeMatch(of: /[a-f0-9]{64}/) != nil else { return nil }
+    return try await reader.instructions(key: key)
+  }
+
   public func respond(to request: Request, context _: Context) async throws -> Response {
     let start = Date()
     let clock = ContinuousClock.now
@@ -85,6 +92,15 @@ public struct Server: HTTPResponder {
     }
     guard await authorized(request) else { return reply(.forbidden, Data("Forbidden".utf8)) }
     let path = request.uri.path
+    // The loopback preview has no owner identity and must never expose these reads.
+    if access != nil, request.method == .get, path == "/audit" || path.hasPrefix("/prompt/") {
+      do {
+        guard let data = try await ownerData(path) else { return reply(.notFound, Data()) }
+        return reply(.ok, data, "application/json")
+      } catch {
+        return reply(.serviceUnavailable, Data())
+      }
+    }
     guard request.method == .get || request.method == .head,
       ["/", "/data", "/app.js", "/styles.css"].contains(path)
     else { return reply(.notFound, Data("Not found".utf8)) }

@@ -27,4 +27,13 @@ public actor InventorySource {
       throw error
     }
   }
+
+  func reports() throws -> Data {
+    try JSONEncoder().encode(reader.reports())
+  }
+
+  func instructions(key: String) throws -> Data? {
+    guard let prompt = try reader.prompt(key: key) else { return nil }
+    return try JSONEncoder().encode(["prompt": prompt])
+  }
 }

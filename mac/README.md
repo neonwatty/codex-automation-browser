@@ -108,3 +108,12 @@ Before any switch, require all of the following.
 2. Verify the trusted signing keys and rotation procedure privately. In an explicitly authorized staging environment, confirm edge owner policy, signed-out login, rejection of direct and expired requests for every resource, and a successful owner session on Safari and the native phone app.
 3. Check restart and login behavior for the managed origin. Record any explicitly accepted deferrals. Verify the menu app separately before distributing it. Confirm failure recovery and that no private data reaches diagnostics. Keep a tested copy of the existing Node origin and its routing for rollback.
 4. Obtain explicit approval for routing changes. Only the authenticated origin is eligible. Restore Node immediately on access, parity or availability regressions. Never point a tunnel at the menu app or local preview.
+
+### Owner-only run reports
+
+The authenticated Swift origin supports two additional uncached GET requests. The unauthenticated loopback preview, web snapshot and inventory never include these fields.
+
+- `/audit` returns up to 80 recent records linked by opaque schedule and run keys. It projects only the structured opening block from the first matching scheduled turn. The reader limits each rollout to 24 MiB and the total to 64 MiB per request. An unavailable original can have a separate, unverified Codex inbox summary. No conversation history or report cache is served.
+- `/prompt/<schedule key>` reads one current prompt on demand, limited to 32 KiB. An unknown key, missing prompt or oversized prompt returns 404. Reading instructions does not grant their permissions.
+
+These endpoints require the existing owner policy and bypass inventory diagnostics. Reports have no new persistence or retention. Loss of these reads leaves the original metadata contract unchanged.
