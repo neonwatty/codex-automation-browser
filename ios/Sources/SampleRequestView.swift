@@ -6,6 +6,7 @@
     @State private var note = ""
     @State private var preview: SampleRequest?
     let target: CoverageSample
+    private let noteLimit = 240
 
     init(target: CoverageSample) {
       self.target = target
@@ -38,15 +39,32 @@
         if let reference = selected {
           referenceSection(reference)
         }
-        Section {
-          TextField("Optional note", text: $note, axis: .vertical)
-            .lineLimit(2...4)
-            .onChange(of: note) { _, value in note = String(value.prefix(240)) }
-        } footer: {
-          Text("New drafts are report only. Permissions never carry over.")
-        }
+        noteSection
       }
       .safeAreaInset(edge: .bottom) {
+        reviewControl
+          .padding(.horizontal).padding(.vertical, 6)
+          .background(.regularMaterial)
+      }
+      .listSectionSpacing(16)
+      .scrollDismissesKeyboard(.interactively)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar(.visible, for: .navigationBar)
+      .navigationDestination(item: $preview) { request in
+        SampleReview(request: request)
+      }
+    }
+
+    @ViewBuilder private var reviewControl: some View {
+      if note.count > noteLimit {
+        let extra = note.count - noteLimit
+        Label(
+          extra == 1 ? "Remove 1 character to review" : "Remove \(extra) characters to review",
+          systemImage: "exclamationmark.circle"
+        )
+        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 48)
+        .accessibilityIdentifier("draft.overLimit")
+      } else {
         Button {
           preview = SampleRequest(
             target: target, reference: selected,
@@ -56,16 +74,17 @@
         }
         .buttonStyle(.borderedProminent).controlSize(.large)
         .tint(Color(red: 0.02, green: 0.42, blue: 0.44))
-        .padding(.horizontal).padding(.vertical, 6)
-        .background(.regularMaterial)
         .accessibilityIdentifier("draft.review")
       }
-      .listSectionSpacing(16)
-      .scrollDismissesKeyboard(.interactively)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar(.visible, for: .navigationBar)
-      .navigationDestination(item: $preview) { request in
-        SampleReview(request: request)
+    }
+
+    private var noteSection: some View {
+      Section {
+        TextField("Optional note", text: $note, axis: .vertical)
+          .lineLimit(2...4)
+          .accessibilityIdentifier("draft.note")
+      } footer: {
+        Text("Up to \(noteLimit) characters. Drafts are report only. Permissions never carry over.")
       }
     }
 
@@ -175,7 +194,7 @@
             .accessibilityIdentifier("draft.prompt")
         }
         if !request.note.isEmpty {
-          Section("Your note") { Text(request.note) }
+          Section("Your note") { Text(request.note).accessibilityIdentifier("draft.reviewedNote") }
         }
         Label("Preview only. Nothing will be sent to Codex.", systemImage: "lock")
           .font(.subheadline).foregroundStyle(.secondary).listRowBackground(Color.clear)

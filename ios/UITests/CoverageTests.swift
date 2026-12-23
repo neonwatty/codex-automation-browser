@@ -129,6 +129,30 @@ final class CoverageTests: XCTestCase {
   }
 
   @MainActor
+  func testLongNotePreservesInputUntilCorrected() {
+    let app = launch("Projects")
+    tap("group.Orchard", in: app)
+    tap("coverage.open", in: app)
+    tap("coverage.Orchard — Production Health", in: app)
+    app.swipeUp()
+    let note = app.descendants(matching: .any)["draft.note"]
+    note.tap()
+    let text = String(repeating: "Sample ", count: 34) + "End"
+    note.typeText(text)
+    let review = app.buttons["draft.review"]
+    XCTAssertTrue(app.descendants(matching: .any)["draft.overLimit"].waitForExistence(timeout: 5))
+    XCTAssertFalse(review.exists)
+    XCTAssertEqual(note.value as? String, text)
+    note.typeText(XCUIKeyboardKey.delete.rawValue)
+    XCTAssertTrue(review.waitForExistence(timeout: 5))
+    review.tap()
+    app.swipeUp()
+    let reviewed = app.staticTexts["draft.reviewedNote"]
+    XCTAssertTrue(reviewed.waitForExistence(timeout: 5))
+    XCTAssertEqual(reviewed.label, String(text.dropLast()))
+  }
+
+  @MainActor
   func testSuggestionFromRun() {
     let app = launch("Runs")
     tap("run.visits", in: app)
