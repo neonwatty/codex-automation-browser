@@ -6,6 +6,7 @@
     @Environment(\.dynamicTypeSize) private var textSize
     @Binding var mailbox: RunMailbox
     @State private var selectedSchedule: SampleSchedule?
+    @State private var selectedSuggestion: CoverageSample?
     @State private var showingFilters = false
     @State private var days = Set<RunReport.Day>()
     @State private var digests = Set<RunReport.Day>()
@@ -31,6 +32,9 @@
             ContentUnavailableView(
               "Schedule unavailable", systemImage: "calendar.badge.exclamationmark")
           }
+        }
+        .navigationDestination(item: $selectedSuggestion) { suggestion in
+          CoverageDestination(entry: suggestion)
         }
         .sheet(isPresented: $showingFilters) {
           RunFilterSheet(mailbox: $mailbox, draft: mailbox.filter)
@@ -196,6 +200,8 @@
     private func row(_ run: RunReport) -> some View {
       RunEntry(mailbox: $mailbox, run: run) {
         selectedSchedule = run.schedule
+      } openSuggestion: { suggestion in
+        selectedSuggestion = suggestion
       }
       .id(run.id)
     }
