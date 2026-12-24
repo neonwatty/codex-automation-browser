@@ -29,7 +29,11 @@ struct BrowserApp: App {
       .environment(store)
       .task {
         #if DEBUG && targetEnvironment(simulator)
-          if let read = SimulatorSource.reader(arguments: ProcessInfo.processInfo.arguments) {
+          let arguments = ProcessInfo.processInfo.arguments
+          if arguments.contains("--owner-recovery-fixture") {
+            store = BrowserStore(client: .recoveryFixture())
+            await store.load()
+          } else if let read = SimulatorSource.reader(arguments: arguments) {
             store.simulatorRead = read
             await store.load()
           }

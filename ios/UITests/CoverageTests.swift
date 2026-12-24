@@ -171,6 +171,58 @@ final class CoverageTests: XCTestCase {
   }
 
   @MainActor
+  func testOwnerRecoveryAndExpiry() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["--owner-recovery-fixture"]
+    app.launch()
+    let tabs = app.tabBars.buttons
+    let run = app.buttons["run.1/a"]
+    let unavailable = app.staticTexts["Reports unavailable. Showing run titles only."]
+    XCTAssertTrue(tabs["Runs"].waitForExistence(timeout: 10))
+    tabs["Runs"].tap()
+    XCTAssertTrue(run.waitForExistence(timeout: 5))
+    XCTAssertTrue(run.label.contains("Original scheduled report"), run.label)
+
+    tabs["Projects"].tap()
+    app.buttons["Refresh"].tap()
+    tabs["Runs"].tap()
+    XCTAssertTrue(unavailable.waitForExistence(timeout: 5))
+    XCTAssertTrue(run.label.contains("Run title only"), run.label)
+    XCTAssertTrue(run.label.contains("Review the upload retry policy"), run.label)
+    XCTAssertFalse(run.label.contains("Suggested automation"))
+
+    tabs["Projects"].tap()
+    app.buttons["Refresh"].tap()
+    tabs["Runs"].tap()
+    let error = app.staticTexts["Couldn’t update automations. Check the connection and try again."]
+    XCTAssertTrue(error.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Owner read 2"].exists)
+    XCTAssertTrue(run.label.contains("Run title only"), run.label)
+
+    tabs["Projects"].tap()
+    app.buttons["Refresh"].tap()
+    tabs["Runs"].tap()
+    XCTAssertTrue(app.staticTexts["Owner read 4"].waitForExistence(timeout: 5))
+    XCTAssertFalse(error.exists || unavailable.exists)
+    XCTAssertTrue(run.label.contains("Original scheduled report"), run.label)
+    tap("run.1/a", in: app)
+    tap("suggestion.1/a", in: app)
+    tap("draft.review", in: app)
+    let prompt = app.staticTexts["draft.prompt"]
+    XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+    XCTAssertTrue(prompt.label.contains("Check queue latency each week."), prompt.label)
+    XCTAssertTrue(prompt.label.contains("Report only"))
+
+    tabs["Projects"].tap()
+    app.buttons["Refresh"].tap()
+    XCTAssertTrue(app.buttons["Sign in with Cloudflare"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Sign in again to refresh."].exists)
+    XCTAssertFalse(tabs["Runs"].exists || run.exists || prompt.exists)
+    XCTAssertFalse(app.buttons["group.Orchard"].exists)
+  }
+
+  @MainActor
   func testOwnerCoverageScopeAndPrompt() {
     continueAfterFailure = false
     let app = XCUIApplication()
