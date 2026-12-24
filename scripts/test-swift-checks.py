@@ -1,11 +1,16 @@
 """Exercise the native Git hook in a disposable repository, including partial staging."""
 
+import io
+import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -101,7 +106,66 @@ let package = Package(name: "Fixture", platforms: [.macOS(.v14)], dependencies: 
             sys.exit(f"Release scan missed {name}\n{result.stdout}")
 
 
+def check_diagnostics():
+    test_ios = runpy.run_path(str(ROOT / "scripts/check-swift.py"))["test_ios"]
+    test_ios.__globals__["create_simulator"] = lambda: "fixture-device"
+    with tempfile.TemporaryDirectory() as directory:
+        scratch = Path(directory)
+        source = scratch / "FixtureTests.swift"
+        source.write_text('func testExample() {\n  XCTAssertTrue(false, "private")\n}\n'
+                          '@Test(arguments: [false]) func probe(flag: Bool) { #expect(flag) }\n')
+
+        # The index can still contain a source removed from the working tree.
+        tracked = f"{scratch / 'Removed.swift'}\0{source}\0"
+
+        def failure(identifier, line):
+            issue = {"nodeType": "Failure Message", "name": "private assertion value",
+                     "sourceLocation": {"filePath": str(source), "lineNumber": line}}
+            return {"nodeType": "Test Case", "result": "Failed", "nodeIdentifier": identifier,
+                    "children": [{"nodeType": "Arguments", "name": "private", "children": [issue]}]}
+
+        def exercise(status, response, cleanup_error=False):
+            log = io.StringIO()
+            commands = [None, subprocess.CompletedProcess([], status),
+                        OSError("private") if cleanup_error else None]
+            with mock.patch.object(subprocess, "run", side_effect=commands) as runner, \
+                    mock.patch.object(subprocess, "check_output",
+                                      side_effect=[response, tracked]) as read, \
+                    redirect_stderr(log), redirect_stdout(log):
+                code = 0
+                try:
+                    test_ios(scratch)
+                except SystemExit as exc:
+                    code = exc.code
+            assert code == (status or int(cleanup_error))
+            build = runner.call_args_list[1]
+            assert build.kwargs["stdout"] == build.kwargs["stderr"] == subprocess.DEVNULL
+            assert runner.call_args.args[0] == ["xcrun", "simctl", "delete", "fixture-device"]
+            if status:
+                (command,), options = read.call_args_list[0]
+                assert options["stderr"] == subprocess.DEVNULL and options["timeout"] > 0
+                bundle = build.args[0][build.args[0].index("-resultBundlePath") + 1]
+                assert bundle.parent == scratch and command[command.index("--path") + 1] == bundle
+            else:
+                read.assert_not_called()
+            assert "private" not in log.getvalue() and directory not in log.getvalue()
+            return log.getvalue()
+
+        assert exercise(0, None) == ""
+        assert "Could not delete" in exercise(0, None, cleanup_error=True)
+        tree = [failure("FixtureTests/testExample()", 2), failure("FixtureTests/probe(private:)", 4),
+                failure("private", 999)]
+        report = exercise(65, json.dumps({"testNodes": tree}))
+        assert "FixtureTests.swift:2 testExample (XCTAssertTrue)" in report
+        assert "FixtureTests.swift:4 probe (#expect)" in report
+        assert "Unknown test" in report
+        for missing in [OSError("private"), subprocess.TimeoutExpired("private", 15),
+                        b"private", b'{"testNodes": []}']:
+            assert "diagnostics unavailable" in exercise(70, missing, cleanup_error=True)
+
+
 def main():
+    check_diagnostics()
     # Hooks can export paths to the calling repository. Keep the fixture isolated.
     local_vars = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True)
     for name in local_vars.splitlines():
