@@ -49,7 +49,9 @@ npm run check
 | Install               | `npm ci` configures the native hooks under `.githooks` and preserves custom hooks.                                    |
 | Pre-commit            | Staged whitespace, file guards, Python and shell syntax, ESLint, Stylelint, Prettier, Swift formatting and SwiftLint. |
 | Pre-push              | `npm run check` runs web checks including both Knip modes. On macOS the hook then runs `npm run check:swift`.         |
-| Push and pull request | GitHub Actions runs the web checks on Node 22 and 24 and the native checks on macOS.                                  |
+| PR, push, or dispatch | GitHub Actions runs the web checks on Node 22 and 24 and the native checks on macOS.                                  |
+
+Checks run when you open, reopen or push commits to a PR, including drafts, regardless of the target branch. Only pushes to `main` and tags trigger independent runs. You can also start checks manually.
 
 **Bonsai PR verification** passes only when the Node 22 and 24 matrix and the native checks succeed. It is advisory until the owner approves making it a required check. Pushes and manual runs keep the same checks and skip the aggregate under a separate name.
 
