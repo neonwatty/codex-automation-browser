@@ -151,4 +151,12 @@ final class AccessClient {
   }
 
   func disconnect() { bearer = nil }
+
+  #if DEBUG && targetEnvironment(simulator)
+    static func recoveryFixture() -> AccessClient {
+      let client = AccessClient(host: "recovery.example.invalid", send: SimulatorSource.recovery())
+      client.bearer = "fixture"
+      return client
+    }
+  #endif
 }

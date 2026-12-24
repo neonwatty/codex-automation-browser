@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Bonsai"
+  short_description: "Exercise Bonsai journeys, failures and recovery"
+  default_prompt: "Use $verify to exercise the affected Bonsai journey with synthetic data and report observed behavior and recovery."

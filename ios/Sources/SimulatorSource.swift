@@ -57,6 +57,29 @@
       .init(taskKey: "1", runKey: "b", original: nil, inboxSummary: "Earlier report"),
     ]
 
+    // Drive the same decoding, refresh and sign-out paths as an authenticated session.
+    static func recovery() -> @MainActor (URLRequest) async throws -> Data {
+      var read = 0
+      return { request in
+        guard request.httpMethod == "GET" else { throw Transport.Failure.configuration }
+        switch request.url?.path {
+        case "/data":
+          read += 1
+          if read == 3 { throw Transport.Failure.unavailable }
+          return try JSONEncoder().encode(
+            Inventory(
+              tasks: Self.example.tasks, label: "Owner read \(read)", zone: "America/Phoenix",
+              today: "2026-12-21", live: true))
+        case "/audit":
+          if read == 2 { throw Transport.Failure.unavailable }
+          if read >= 5 { throw Transport.Failure.access }
+          return try JSONEncoder().encode(Self.ownerRecords)
+        default:
+          throw Transport.Failure.configuration
+        }
+      }
+    }
+
     static func reader(arguments: [String]) -> (() async throws -> Inventory)? {
       if arguments.contains("--owner-fixture") {
         return {
