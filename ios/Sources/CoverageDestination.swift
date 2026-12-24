@@ -4,19 +4,34 @@ struct CoverageDestination: View {
   @Environment(BrowserStore.self) private var store
   let entry: CoverageItem
   @State private var note = ""
+  @State private var showingNote = false
 
   var body: some View {
+    let current = store.coverage.first { $0.id == entry.id }
     Group {
-      if let current = store.coverage.first(where: { $0.id == entry.id }) {
+      if let current {
         destination(current)
       } else {
         ContentUnavailableView(
           "Coverage unavailable", systemImage: "questionmark.circle",
           description: Text("Refresh Runs and try again."))
-        if !note.isEmpty { Text(note).textSelection(.enabled).padding() }
       }
     }
     .toolbar(.visible, for: .navigationBar)
+    .toolbar {
+      if !note.isEmpty && current?.canDraft != true {
+        Button("Draft note") { showingNote = true }
+      }
+    }
+    .sheet(isPresented: $showingNote) {
+      NavigationStack {
+        ScrollView {
+          Text(note).textSelection(.enabled).padding()
+        }
+        .navigationTitle("Draft note")
+        .toolbar { Button("Done") { showingNote = false } }
+      }
+    }
   }
 
   @ViewBuilder private func destination(_ item: CoverageItem) -> some View {
