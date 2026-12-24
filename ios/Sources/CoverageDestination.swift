@@ -1,39 +1,127 @@
-#if DEBUG && targetEnvironment(simulator)
-  import SwiftUI
+import SwiftUI
 
-  struct CoverageDestination: View {
-    let entry: CoverageSample
+struct CoverageDestination: View {
+  @Environment(BrowserStore.self) private var store
+  let entry: CoverageItem
 
-    var body: some View {
-      if let task = RunSamples.inventory.tasks.first(where: { $0.key == entry.id }) {
-        AutomationDetail(task: task, zone: RunSamples.inventory.zone)
-      } else if entry.canDraft {
-        SampleRequestView(target: entry)
+  var body: some View {
+    Group {
+      if let current = store.coverage.first(where: { $0.id == entry.id }) {
+        destination(current)
       } else {
-        ContentUnavailableView(
-          entry.status.rawValue,
-          systemImage: entry.status == .excluded ? "minus.circle" : "questionmark.circle",
-          description: Text(entry.id + "\n" + entry.reason)
-        )
-        .toolbar(.visible, for: .navigationBar)
+        ContentUnavailableView("Coverage unavailable", systemImage: "questionmark.circle")
       }
     }
+    .toolbar(.visible, for: .navigationBar)
   }
 
-  struct SamplePrompt: View {
-    let schedule: SampleSchedule
-
-    var body: some View {
-      LabeledContent("Declared authority", value: schedule.sampleAuthority)
-      if let prompt = schedule.samplePrompt {
-        DisclosureGroup("Review prompt") {
-          Text(prompt).font(.subheadline).textSelection(.enabled)
+  @ViewBuilder private func destination(_ item: CoverageItem) -> some View {
+    if item.canDraft {
+      RequestDraftView(target: item)
+        .id(item)
+        .toolbar {
+          if item.status == .gap && !store.sample {
+            Button("Reset scope") { store.setScope(item, to: .unknown) }
+          }
         }
-        .accessibilityIdentifier("prompt.review")
+    } else if item.matches.count == 1, let task = store.task(item.schedule?.key) {
+      AutomationDetail(task: task, zone: store.inventory?.zone)
+    } else if !item.matches.isEmpty {
+      List {
+        Section("Multiple matches · check for duplicates") {
+          ForEach(item.matches, id: \.key) { match in
+            if let task = store.inventory?.tasks.first(where: { $0.key == match.key }) {
+              NavigationLink {
+                AutomationDetail(task: task, zone: store.inventory?.zone)
+              } label: {
+                VStack(alignment: .leading) {
+                  Text(task.browsingName).font(.headline)
+                  Text(task.status + " · " + task.schedule).font(.subheadline)
+                }
+              }
+            }
+          }
+        }
+      }
+    } else if store.sample {
+      ContentUnavailableView(
+        item.status.rawValue, systemImage: "questionmark.circle",
+        description: Text(item.label + "\n" + item.reason))
+    } else {
+      List {
+        Section {
+          Text(item.label).font(.system(.title, design: .serif, weight: .bold))
+          Text(item.reason)
+        }
+        if !store.sample {
+          Section {
+            Button("Mark as needed and review") { store.setScope(item, to: .gap) }
+            if item.status == .unknown {
+              Button("Exclude this workflow") { store.setScope(item, to: .excluded) }
+            } else {
+              Button("Reset to unknown") { store.setScope(item, to: .unknown) }
+            }
+          } footer: {
+            Text("Only for this session. No schedule will change.")
+          }
+        }
+      }
+      .navigationTitle(item.status.rawValue)
+      .tint(.primary)
+    }
+  }
+}
+
+struct SchedulePrompt: View {
+  @Environment(BrowserStore.self) private var store
+  @State private var expanded = false
+  @State private var instructions: String?
+  @State private var unavailable = false
+  let schedule: RunSchedule
+  var reviewed: ((String?) -> Void)?
+
+  var body: some View {
+    #if DEBUG && targetEnvironment(simulator)
+      if store.sample {
+        LabeledContent("Declared authority", value: schedule.sampleAuthority)
+        if let prompt = schedule.samplePrompt {
+          DisclosureGroup("Review prompt") {
+            Text(prompt).font(.subheadline).textSelection(.enabled)
+          }.accessibilityIdentifier("prompt.review")
+        } else {
+          Text("Prompt unavailable in this sample.").foregroundStyle(.secondary)
+        }
       } else {
-        Text("Prompt unavailable in this sample.").foregroundStyle(.secondary)
+        live
+      }
+    #else
+      live
+    #endif
+  }
+
+  private var live: some View {
+    Group {
+      LabeledContent("Declared authority", value: "Unknown")
+      DisclosureGroup("Review prompt", isExpanded: $expanded) {
+        if let instructions {
+          Text(instructions).font(.subheadline).textSelection(.enabled)
+        } else if unavailable {
+          Text("Prompt unavailable. Close and reopen to retry.").foregroundStyle(.secondary)
+        } else {
+          ProgressView("Reading current instructions")
+        }
+      }
+      .accessibilityIdentifier("prompt.review")
+      .task(id: expanded) {
+        guard expanded, instructions == nil else { return }
+        unavailable = false
+        reviewed?(nil)
+        let text = await store.prompt(schedule.key)
+        guard !Task.isCancelled else { return }
+        instructions = text
+        unavailable = text == nil
+        reviewed?(text == nil ? nil : schedule.key)
       }
     }
   }
-
-#endif
+}

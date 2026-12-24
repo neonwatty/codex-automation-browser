@@ -23,9 +23,7 @@ struct AutomationList: View {
           .listRowBackground(Color.clear)
           .listRowInsets(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 6))
       }
-      #if DEBUG && targetEnvironment(simulator)
-        CoverageLink(project: byType ? nil : title)
-      #endif
+      CoverageLink(project: byType ? nil : title)
       ForEach(ScheduleState.allCases, id: \.self) { state in
         if let items = groups[state] {
           Section(state.rawValue) {

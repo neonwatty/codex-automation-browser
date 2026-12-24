@@ -8,7 +8,7 @@
       var mailbox = RunMailbox(reports: RunSamples.reports)
       #expect(mailbox.badge == 2)
       #expect(mailbox.attention.map(\.id) == ["driver", "upload"])
-      let listed = mailbox.attention + RunReport.Day.allCases.flatMap { mailbox.entries(on: $0) }
+      let listed = mailbox.attention + mailbox.sections.flatMap(\.reports)
       #expect(listed.map(\.id).sorted() == mailbox.visible.map(\.id).sorted())
       mailbox.filter = RunFilter(project: "River", workflow: "Issue Triage", period: .recent)
       #expect(mailbox.visible.map(\.id) == ["clean", "empty"])

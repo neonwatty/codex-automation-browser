@@ -37,7 +37,34 @@
         ], label: "Sample inventory", zone: "America/Phoenix")
     }
 
+    static let ownerRecords: [RunRecord] = [
+      .init(
+        taskKey: "1", runKey: "a",
+        original: RunOutcome(
+          """
+          Execution — Completed
+          Outcome — Needs attention
+          Finding — Open
+          Summary — A review of the upload retry policy is ready.
+          Evidence — Two timeouts during the test run.
+          Recommended action — Review retry limits.
+          Confidence — High
+          Action taken — Reproduced the timeout in an isolated test.
+          Suggested automation — Check queue latency each week.
+          Human action required — Yes
+          Action owner — User
+          """), inboxSummary: nil),
+      .init(taskKey: "1", runKey: "b", original: nil, inboxSummary: "Earlier report"),
+    ]
+
     static func reader(arguments: [String]) -> (() async throws -> Inventory)? {
+      if arguments.contains("--owner-fixture") {
+        return {
+          Inventory(
+            tasks: Self.example.tasks, label: "Owner fixture", zone: "America/Phoenix",
+            today: "2026-12-21", live: true)
+        }
+      }
       if arguments.contains(RunSamples.argument) {
         return { RunSamples.inventory }
       }

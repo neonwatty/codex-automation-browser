@@ -4,10 +4,6 @@ import SwiftUI
 struct BrowserApp: App {
   @State private var store = BrowserStore()
 
-  #if DEBUG && targetEnvironment(simulator)
-    @State private var mailbox = RunMailbox(reports: RunSamples.reports)
-  #endif
-
   var body: some Scene {
     WindowGroup {
       Group {
@@ -19,13 +15,11 @@ struct BrowserApp: App {
             Tab("Types", systemImage: "square.stack.3d.up") {
               Directory(inventory: inventory, byType: true)
             }
-            #if DEBUG && targetEnvironment(simulator)
-              if ProcessInfo.processInfo.arguments.contains(RunSamples.argument) {
-                Tab("Runs", systemImage: "tray") {
-                  RunInbox(mailbox: $mailbox)
-                }.badge(mailbox.badge)
-              }
-            #endif
+            if store.showsReports {
+              Tab("Runs", systemImage: "tray") {
+                RunInbox(mailbox: $store.mailbox)
+              }.badge(store.mailbox.badge)
+            }
           }
         } else {
           ConnectionView()
