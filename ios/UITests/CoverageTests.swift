@@ -26,7 +26,7 @@ final class CoverageTests: XCTestCase {
         button.tap()
         return
       }
-      app.swipeUp()
+      app.swipeUp(velocity: .slow)
     }
     XCTFail("Button unavailable: " + id)
   }
@@ -168,5 +168,31 @@ final class CoverageTests: XCTestCase {
     app.navigationBars.buttons.firstMatch.tap()
     app.navigationBars.buttons.firstMatch.tap()
     XCTAssertTrue(app.buttons["suggestion.visits"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor
+  func testOwnerCoverageScopeAndPrompt() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["--owner-fixture"]
+    app.launch()
+    let types = app.tabBars.buttons["Types"]
+    XCTAssertTrue(types.waitForExistence(timeout: 10))
+    types.tap()
+    tap("coverage.open", in: app)
+    tap("matrix.River — Code Health", in: app)
+    tap("Mark as needed and review", in: app)
+    XCTAssertFalse(app.buttons["draft.review"].exists)
+    tap("prompt.review", in: app)
+    tap("draft.review", in: app)
+    let prompt = app.staticTexts["draft.prompt"]
+    XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+    XCTAssertTrue(prompt.label.contains("Orchard"))
+    XCTAssertFalse(prompt.label.contains("Local fixes allowed"))
+    XCTAssertFalse(app.buttons["Send to Codex"].exists)
+    app.tabBars.buttons["Runs"].tap()
+    tap("run.1/a", in: app)
+    tap("suggestion.1/a", in: app)
+    XCTAssertTrue(app.staticTexts["Check queue latency each week."].waitForExistence(timeout: 5))
   }
 }

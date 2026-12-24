@@ -3,9 +3,9 @@
 
   @testable import AutomationBrowser
 
-  struct CoverageSampleTests {
+  struct CoverageItemTests {
     @Test func existingSchedulesAndUncertainScopeNeverBecomeGaps() {
-      let entries = CoverageSample.all
+      let entries = CoverageItem.all
       #expect(Set(entries.map(\.id)).count == entries.count)
       #expect(
         Set(entries.compactMap(\.schedule).map(\.key)) == Set(RunSamples.inventory.tasks.map(\.key))
@@ -28,37 +28,37 @@
 
     @Test func suggestionIsTraceableToItsSpecificRun() throws {
       let run = try #require(RunSamples.reports.first { $0.id == "visits" })
-      let entry = try #require(CoverageSample.suggestion(for: run))
+      let entry = try #require(CoverageItem.all.suggestion(for: run))
       #expect(entry.id == "Meadow — First exports")
       #expect(entry.source?.id == run.id)
       #expect(entry.source?.audit.evidence == run.audit.evidence)
       #expect(entry.references.isEmpty)
-      #expect(RunSamples.reports.compactMap { CoverageSample.suggestion(for: $0) } == [entry])
+      #expect(RunSamples.reports.compactMap { CoverageItem.all.suggestion(for: $0) } == [entry])
     }
 
     @Test func requestUsesTimingAndLeavesAuthorityBehind() {
-      let target = CoverageSample(project: "Orchard", topic: .dependencies)
+      let target = CoverageItem(project: "Orchard", topic: .dependencies)
       #expect(target.references.map(\.project) == ["Juniper", "River"])
       for source in target.references {
-        let request = SampleRequest(target: target, reference: source, note: "")
+        let request = RequestDraft(target: target, reference: source, note: "")
         #expect(request.cadence == source.cadence)
         #expect(request.prompt.contains(source.project))
         #expect(request.prompt.contains("For Orchard"))
         #expect(request.prompt.contains("Report only"))
         #expect(!request.prompt.contains("Merge only compatible"))
       }
-      let triage = CoverageSample(project: "Juniper", topic: .issues)
+      let triage = CoverageItem(project: "Juniper", topic: .issues)
       #expect(triage.references.count == 2)
       for source in triage.references {
-        let request = SampleRequest(target: triage, reference: source, note: "")
+        let request = RequestDraft(target: triage, reference: source, note: "")
         #expect(source.sampleAuthority == "Local fixes")
         #expect(request.prompt.contains("Report only"))
         #expect(!request.prompt.contains("Fix locally"))
       }
-      let fresh = SampleRequest(target: target, reference: nil, note: "")
+      let fresh = RequestDraft(target: target, reference: nil, note: "")
       #expect(fresh.cadence == "Tue · 10:00")
       #expect(!fresh.prompt.contains("Juniper"))
-      let production = CoverageSample(project: "Orchard", topic: .production)
+      let production = CoverageItem(project: "Orchard", topic: .production)
       #expect(production.references.isEmpty)
       #expect(production.canDraft)
     }

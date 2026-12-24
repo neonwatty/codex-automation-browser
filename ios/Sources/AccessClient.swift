@@ -131,7 +131,20 @@ final class AccessClient {
   }
 
   func inventory() async throws -> Inventory {
-    guard let bearer, let url = URL(string: resource + "/data") else { throw Failure.access }
+    try await ownerRead("/data")
+  }
+
+  func reports() async throws -> [RunRecord] { try await ownerRead("/audit") }
+
+  func prompt(_ key: String) async throws -> String {
+    struct Instructions: Decodable { let prompt: String }
+    guard key.wholeMatch(of: /[a-f0-9]{64}/) != nil else { throw Failure.unavailable }
+    let result: Instructions = try await ownerRead("/prompt/" + key)
+    return result.prompt
+  }
+
+  private func ownerRead<Value: Decodable>(_ path: String) async throws -> Value {
+    guard let bearer, let url = URL(string: resource + path) else { throw Failure.access }
     var request = URLRequest(url: url)
     request.setValue("Bearer " + bearer, forHTTPHeaderField: "Authorization")
     return try await fetch(request)

@@ -2,6 +2,7 @@ import BonsaiKit
 import SwiftUI
 
 struct AutomationDetail: View {
+  @Environment(BrowserStore.self) private var store
   let task: Automation
   let zone: String?
 
@@ -43,11 +44,11 @@ struct AutomationDetail: View {
           )
         }
       }
-      #if DEBUG && targetEnvironment(simulator)
-        if let sample = CoverageSample.currentSchedule(task.key) {
-          Section("Sample instructions") { SamplePrompt(schedule: sample) }
+      if store.showsReports {
+        Section(store.sample ? "Sample instructions" : "Current instructions") {
+          SchedulePrompt(schedule: RunSchedule(task)).id(task.key).id(store.updatedAt)
         }
-      #endif
+      }
       history
       Section {
         DisclosureGroup("Details") {

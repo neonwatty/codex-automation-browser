@@ -2,13 +2,10 @@
   import BonsaiKit
   import Foundation
 
-  struct SampleSchedule: Hashable {
-    let project: String
-    let workflow: String
-    let cadence: String
-    let next: String
-
-    var key: String { project + " — " + workflow }
+  extension RunReport.Day {
+    static let today = Self(date: "2026-12-22", rawValue: "Today")
+    static let yesterday = Self(date: "2026-12-21", rawValue: "Yesterday")
+    static let sunday = Self(date: "2026-12-20", rawValue: "Sun, Dec 20")
   }
 
   enum RunSamples {
@@ -16,23 +13,23 @@
     static let referenceDate = ISO8601DateFormatter().date(
       from: RunReport.Day.today.date + "T18:00:00Z")
 
-    private static let updates = SampleSchedule(
+    private static let updates = RunSchedule(
       project: "River", workflow: "Dependabot", cadence: "Tue · 10:00", next: "2026-12-29 10:00")
-    private static let triage = SampleSchedule(
+    private static let triage = RunSchedule(
       project: "Orchard", workflow: "Issue Triage", cadence: "Daily · 09:00",
       next: "2026-12-23 09:00")
-    private static let intake = SampleSchedule(
+    private static let intake = RunSchedule(
       project: "River", workflow: "Issue Triage", cadence: "Daily · 09:30", next: "2026-12-23 09:30"
     )
-    private static let preview = SampleSchedule(
+    private static let preview = RunSchedule(
       project: "Juniper", workflow: "Production Health", cadence: "Every 4 hours",
       next: "2026-12-22 14:00")
-    private static let health = SampleSchedule(
+    private static let health = RunSchedule(
       project: "Orchard", workflow: "Code Health", cadence: "Mon · 08:00", next: "2026-12-28 08:00")
-    private static let analytics = SampleSchedule(
+    private static let analytics = RunSchedule(
       project: "Meadow", workflow: "Growth & Analytics", cadence: "Monthly on the 22nd",
       next: "2027-01-22 08:00")
-    private static let dependencies = SampleSchedule(
+    private static let dependencies = RunSchedule(
       project: "Juniper", workflow: "Dependabot", cadence: "Tue · 07:00", next: "2026-12-29 07:00")
 
     static let reports: [RunReport] = [

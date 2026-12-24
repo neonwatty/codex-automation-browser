@@ -8,6 +8,14 @@ Pull down from the top of Projects or Types until the spinner appears, then rele
 
 The **Updated** time shows when the device last received and decoded a response. The **Read** time at the bottom comes from the Mac and has minute precision in the displayed time zone. Two successful refreshes in the same minute can have identical footers. A temporary failure keeps the last inventory and shows an error above the list. Retry with either control. If Access rejects the session, the app clears the inventory and asks you to sign in again.
 
+## Audit runs and review coverage
+
+Runs groups records by the Mac’s calendar day. Pull to refresh. For the most recent 80 records, the authenticated companion can supply a verified original report or an unverified inbox summary. Older entries use inventory metadata. Only structured original outcomes can enter Needs attention or the daily digest. A missing audit endpoint leaves run titles visible. A rejected session clears the inventory, reports, flags and scope choices. These choices last for the current session only.
+
+Open Coverage from a project or Types. It compares Issue Triage, Code Health, Dependabot and Growth & Analytics, with Production Health in the list. It recognizes standardized schedule names alongside browsing tags. Paused or unscheduled matches remain visible. Open an Unknown workflow to mark it needed or exclude it. Reset scope to undo. A suggestion shows the source run’s workflow, time and evidence, with links to potentially overlapping schedules. Matching cannot establish that two schedules do equivalent work.
+
+Open Review prompt to request the current instructions for one schedule. Authority stays unknown without verified declarations. Reference drafts use the selected schedule’s timing and a report-only workflow template. Review the reference prompt before previewing, or start from scratch. No changes or requests go to Codex.
+
 ## Run in the simulator
 
 Use Xcode with an iOS 26 or newer simulator and XcodeGen. Generate the local project inside this directory.
@@ -21,7 +29,7 @@ For a synthetic sample, launch the Debug simulator with `--browse-fixture`. For 
 
 ### Preview the Runs inbox
 
-Launch a Debug simulator with `--runs-fixture` and tap Runs. The sample day is December 22, 2026 in Phoenix. Projects, Types and Runs share the same fictional schedules. The sample assigns each run to a section in advance. No classifier or network connection is involved. The Runs tab and its data are excluded from device and Release builds.
+Launch a Debug simulator with `--runs-fixture` and tap Runs. The sample day is December 22, 2026 in Phoenix. Projects, Types and Runs share the same fictional schedules. The sample assigns each run to a section in advance. No classifier or network connection is involved. Only the synthetic data is simulator-specific. Use --owner-fixture to exercise the live projection with synthetic owner data and no network requests.
 
 Try filtering by project, workflow and date. Needs attention reflects the current filters. The tab badge counts all unarchived runs needing attention. Expand a daily digest to see individual routine runs. Open Yesterday to see how a missing summary stays visible.
 
@@ -33,7 +41,7 @@ With `--runs-fixture`, open Orchard in Projects and choose Coverage, or open Cov
 
 Try Orchard’s Dependabot gap. Adapt Juniper or River, or start from scratch. Review the timing, source, proposed prompt and report-only authority. A reference with unavailable instructions cannot be adapted. To compare a suggestion with an existing schedule, open Meadow’s Growth & Analytics report in Runs and choose Review suggestion. The same weekly first-export suggestion appears in Coverage with the source run and a possible overlap warning.
 
-All scope, instructions and suggestions are fictional. Drafts are temporary and cannot be submitted.
+These simulator fixtures use fictional scope, instructions and suggestions. Drafts are temporary and cannot be submitted.
 
 ## Remote proof of concept
 
