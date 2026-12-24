@@ -1,6 +1,6 @@
 # Dedicated staging rehearsal
 
-Use a separate Cloudflare Access application, hostname, tunnel, local port, audience and policy file. Keep Node serving production. This is a synthetic rehearsal. Never route to a raw preview or a menu listener. Keep the local directory, keys, account values, configuration and evidence outside the checkout.
+Use a separate Cloudflare Access application, hostname, tunnel, local port, audience and policy file. Leave production services and routing unchanged during staging. This is a synthetic rehearsal. Never route to a raw preview or a menu listener. Keep the local directory, keys, account values, configuration and evidence outside the checkout.
 
 ## Prepare
 
