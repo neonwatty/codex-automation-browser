@@ -28,12 +28,12 @@
 
     @Test func suggestionIsTraceableToItsSpecificRun() throws {
       let run = try #require(RunSamples.reports.first { $0.id == "visits" })
-      let entry = try #require(CoverageItem.suggestion(for: run))
+      let entry = try #require(CoverageItem.all.suggestion(for: run))
       #expect(entry.id == "Meadow — First exports")
       #expect(entry.source?.id == run.id)
       #expect(entry.source?.audit.evidence == run.audit.evidence)
       #expect(entry.references.isEmpty)
-      #expect(RunSamples.reports.compactMap { CoverageItem.suggestion(for: $0) } == [entry])
+      #expect(RunSamples.reports.compactMap { CoverageItem.all.suggestion(for: $0) } == [entry])
     }
 
     @Test func requestUsesTimingAndLeavesAuthorityBehind() {

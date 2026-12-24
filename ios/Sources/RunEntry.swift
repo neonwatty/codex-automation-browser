@@ -64,7 +64,7 @@ struct RunEntry: View {
           .secondary)
       }
       .accessibilityElement(children: .combine)
-      if let suggestion = store.coverage.first(where: { $0.source?.id == run.id }) {
+      if let suggestion = store.coverage.suggestion(for: run) {
         Button {
           openSuggestion(suggestion)
         } label: {

@@ -11,10 +11,6 @@
 
     static let schedules = Set(RunSamples.reports.map(\.schedule)).sorted { $0.key < $1.key }
 
-    static func suggestion(for run: RunReport) -> Self? {
-      all.first { $0.source?.id == run.id && $0.status == .suggested }
-    }
-
     init(project: String, topic: CoverageTopic) {
       let key = project + " — " + topic.rawValue
       let schedule = Self.schedules.first { $0.key == key }

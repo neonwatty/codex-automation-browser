@@ -159,3 +159,9 @@ struct RequestDraft: Hashable {
       """
   }
 }
+
+extension Array where Element == CoverageItem {
+  func suggestion(for run: RunReport) -> CoverageItem? {
+    first { $0.source?.id == run.id && $0.status == .suggested }
+  }
+}
