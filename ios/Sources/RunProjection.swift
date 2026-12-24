@@ -8,15 +8,19 @@ struct RunSchedule: Hashable {
   let next: String
   var inventoryKey: String?
   var title: String?
+  var otherWorkflows = [String]()
+  var workflows: [String] { [workflow] + otherWorkflows }
   var key: String { inventoryKey ?? label }
   var label: String { project + " — " + (title ?? workflow) }
 }
 
 extension RunSchedule {
   init(_ task: Automation) {
+    let types = task.coverageTypes
     self.init(
-      project: task.project, workflow: task.coverageTypes.first ?? task.browsingName,
-      cadence: task.schedule, next: task.nextRun, inventoryKey: task.key, title: task.browsingName)
+      project: task.project, workflow: types.first ?? task.browsingName,
+      cadence: task.schedule, next: task.nextRun, inventoryKey: task.key, title: task.browsingName,
+      otherWorkflows: Array(types.dropFirst()))
   }
 }
 
@@ -38,7 +42,7 @@ extension RunMailbox {
           id: identifier, schedule: schedule, run: run, day: dates.day(run.time), record: record)
         report.flagged = previous?.flagged ?? false
         report.archived = previous?.archived ?? false
-        report.unread = previous?.summary == report.summary ? previous?.unread ?? true : true
+        report.unread = previous?.unread ?? true
         return report
       }
     }

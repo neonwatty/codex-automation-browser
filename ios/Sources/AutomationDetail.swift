@@ -46,7 +46,7 @@ struct AutomationDetail: View {
       }
       if store.showsReports {
         Section(store.sample ? "Sample instructions" : "Current instructions") {
-          SchedulePrompt(schedule: RunSchedule(task))
+          SchedulePrompt(schedule: RunSchedule(task)).id(task.key).id(store.updatedAt)
         }
       }
       history

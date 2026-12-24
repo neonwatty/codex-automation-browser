@@ -101,7 +101,8 @@ struct CoverageItem: Hashable, Identifiable {
       let project = run.schedule.project
       let existing = (groups[project] ?? []).map(RunSchedule.init)
       let related = existing.filter { schedule in
-        suggestion.localizedStandardContains(schedule.workflow) || schedule.key == run.schedule.key
+        schedule.key == run.schedule.key
+          || schedule.workflows.contains { suggestion.localizedStandardContains($0) }
       }
       items.append(
         Self(

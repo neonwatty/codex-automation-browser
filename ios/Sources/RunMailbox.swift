@@ -68,7 +68,7 @@ struct RunFilter: Equatable {
 
   func includes(_ run: RunReport) -> Bool {
     if let project, project != run.schedule.project { return false }
-    if let workflow, workflow != run.schedule.workflow { return false }
+    if let workflow, !run.schedule.workflows.contains(workflow) { return false }
     switch period {
     case .all: return true
     case .today: return run.day.isToday

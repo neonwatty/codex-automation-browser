@@ -3,7 +3,8 @@ import SwiftUI
 struct RequestDraftView: View {
   @Environment(BrowserStore.self) private var store
   @State private var reviewedKey: String?
-  @State private var selected: RunSchedule?
+  @State private var selectedKey: String?
+  private var selected: RunSchedule? { target.references.first { $0.key == selectedKey } }
   @State private var note = ""
   @State private var preview: RequestDraft?
   @FocusState private var editingNote: Bool
@@ -12,7 +13,7 @@ struct RequestDraftView: View {
 
   init(target: CoverageItem) {
     self.target = target
-    _selected = State(initialValue: target.references.first)
+    _selectedKey = State(initialValue: target.references.first?.key)
   }
 
   var body: some View {
@@ -24,6 +25,7 @@ struct RequestDraftView: View {
           if editingNote { proxy.scrollTo("note", anchor: .center) }
         }
     }
+    .onChange(of: store.updatedAt) { reviewedKey = nil }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.visible, for: .navigationBar)
     .navigationDestination(item: $preview) { request in
@@ -47,11 +49,11 @@ struct RequestDraftView: View {
       Section("Draft one automation") {
         if let first = target.references.first {
           choice("Adapt an existing schedule", active: selected != nil, id: "adapt") {
-            selected = selected ?? first
+            selectedKey = selected?.key ?? first.key
           }
         }
         choice("Start from scratch", active: selected == nil, id: "fresh") {
-          selected = nil
+          selectedKey = nil
         }
       }
       if let reference = selected {
@@ -131,9 +133,9 @@ struct RequestDraftView: View {
   private func referenceSection(_ reference: RunSchedule) -> some View {
     Section("Reference schedule") {
       if target.references.count > 1 {
-        Picker("Project", selection: $selected) {
+        Picker("Project", selection: $selectedKey) {
           ForEach(target.references, id: \.key) { option in
-            Text(store.sample ? option.project : option.label).tag(Optional(option))
+            Text(store.sample ? option.project : option.label).tag(Optional(option.key))
           }
         }
         .accessibilityIdentifier("draft.reference")
@@ -146,7 +148,7 @@ struct RequestDraftView: View {
         Text("Use its timing and workflow as a guide. The draft uses a report-only template.")
           .font(.caption).foregroundStyle(.secondary)
       }
-      SchedulePrompt(schedule: reference) { reviewedKey = $0 }.id(reference.key)
+      SchedulePrompt(schedule: reference) { reviewedKey = $0 }.id(reference.key).id(store.updatedAt)
     }
   }
 

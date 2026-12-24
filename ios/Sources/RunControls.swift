@@ -30,7 +30,7 @@ struct RunFilterSheet: View {
     NavigationStack {
       Form {
         choice("Project", Set(mailbox.reports.map(\.schedule.project)), $draft.project)
-        choice("Workflow", Set(mailbox.reports.map(\.schedule.workflow)), $draft.workflow)
+        choice("Workflow", Set(mailbox.reports.flatMap(\.schedule.workflows)), $draft.workflow)
         Picker("Date", selection: $draft.period) {
           ForEach(RunFilter.Period.allCases, id: \.self) { period in
             Text(period.rawValue).tag(period)

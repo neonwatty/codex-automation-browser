@@ -18,7 +18,7 @@ struct CoverageDestination: View {
   @ViewBuilder private func destination(_ item: CoverageItem) -> some View {
     if item.canDraft {
       RequestDraftView(target: item)
-        .id(item)
+        .id(item.id)
         .toolbar {
           if item.status == .gap && !store.sample {
             Button("Reset scope") { store.setScope(item, to: .unknown) }
