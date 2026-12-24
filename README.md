@@ -51,6 +51,8 @@ npm run check
 | Pre-push              | `npm run check` runs web checks including both Knip modes. On macOS the hook then runs `npm run check:swift`.         |
 | Push and pull request | GitHub Actions runs the web checks on Node 22 and 24 and the native checks on macOS.                                  |
 
+**Bonsai PR verification** passes only when the Node 22 and 24 matrix and the native checks succeed. It is advisory until the owner approves making it a required check. Pushes and manual runs keep the same checks and skip the aggregate under a separate name.
+
 Install Python 3 for the hook and CI syntax checks. Use `npm test` for SQLite fixtures, HTTP behavior and bundled UI interaction tests. Run `npm run lint`, `npm run knip` or `npm run knip:production` for individual checks. Warnings fail lint. Keep text files within 300 physical lines and JavaScript functions within 60, including whitespace and comments. Only the generated package lock is exempt from the text file limit.
 
 Keep private snapshots, local logs, access settings and real automation fixtures outside this repository. The filename guard cannot detect personal data pasted into source files. Review the staged diff before publishing.
