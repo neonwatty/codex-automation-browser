@@ -48,3 +48,22 @@ jobs:
       - run: npm run setup:periphery
       - run: python3 scripts/test-swift-checks.py
       - run: npm run check:swift
+
+  verification:
+    # A skipped push or manual job must never use the PR check name.
+    name: ${{ github.event_name == 'pull_request' && 'Bonsai PR verification' || 'Bonsai non-PR (skipped)' }}
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [check, ios]
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the Node matrix and native checks to pass
+        env:
+          NODE_RESULT: ${{ needs.check.result }}
+          NATIVE_RESULT: ${{ needs.ios.result }}
+        run: |
+          printf 'Node matrix %s, native %s\n' "$NODE_RESULT" "$NATIVE_RESULT"
+          if [ "$NODE_RESULT" != success ] || [ "$NATIVE_RESULT" != success ]; then
+            exit 1
+          fi
