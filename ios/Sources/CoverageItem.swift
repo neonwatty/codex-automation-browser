@@ -143,6 +143,7 @@ struct RequestDraft: Hashable {
   let target: CoverageItem
   let reference: RunSchedule?
   let note: String
+  var zone: String?
 
   var cadence: String { reference?.cadence ?? target.topic.timing }
 

@@ -5,13 +5,14 @@ struct RequestDraftView: View {
   @State private var reviewedKey: String?
   @State private var selectedKey: String?
   private var selected: RunSchedule? { target.references.first { $0.key == selectedKey } }
-  @State private var note = ""
+  @Binding private var note: String
   @State private var preview: RequestDraft?
   @FocusState private var editingNote: Bool
   let target: CoverageItem
   private let noteLimit = 240
 
-  init(target: CoverageItem) {
+  init(target: CoverageItem, note: Binding<String>) {
+    _note = note
     self.target = target
     _selectedKey = State(initialValue: target.references.first?.key)
   }
@@ -25,7 +26,10 @@ struct RequestDraftView: View {
           if editingNote { proxy.scrollTo("note", anchor: .center) }
         }
     }
-    .onChange(of: store.updatedAt) { reviewedKey = nil }
+    .onChange(of: store.updatedAt) {
+      reviewedKey = nil
+      preview = nil
+    }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.visible, for: .navigationBar)
     .navigationDestination(item: $preview) { request in
@@ -85,7 +89,7 @@ struct RequestDraftView: View {
       Button {
         preview = RequestDraft(
           target: target, reference: selected,
-          note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+          note: note.trimmingCharacters(in: .whitespacesAndNewlines), zone: store.inventory?.zone)
       } label: {
         Text("Review request").font(.headline).frame(maxWidth: .infinity)
       }
@@ -207,7 +211,7 @@ private struct DraftReview: View {
       Section(store.sample ? "Sample draft" : "Draft") {
         LabeledContent("Schedule", value: request.cadence)
           .accessibilityIdentifier("draft.timing")
-        LabeledContent("Time zone", value: store.inventory?.zone ?? "Unknown")
+        LabeledContent("Time zone", value: request.zone ?? "Unknown")
         LabeledContent("Authority", value: "Report only")
           .accessibilityIdentifier("draft.authority")
         LabeledContent("Based on", value: request.reference?.label ?? "New prompt")

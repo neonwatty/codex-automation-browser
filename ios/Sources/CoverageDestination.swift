@@ -3,13 +3,17 @@ import SwiftUI
 struct CoverageDestination: View {
   @Environment(BrowserStore.self) private var store
   let entry: CoverageItem
+  @State private var note = ""
 
   var body: some View {
     Group {
       if let current = store.coverage.first(where: { $0.id == entry.id }) {
         destination(current)
       } else {
-        ContentUnavailableView("Coverage unavailable", systemImage: "questionmark.circle")
+        ContentUnavailableView(
+          "Coverage unavailable", systemImage: "questionmark.circle",
+          description: Text("Refresh Runs and try again."))
+        if !note.isEmpty { Text(note).textSelection(.enabled).padding() }
       }
     }
     .toolbar(.visible, for: .navigationBar)
@@ -17,7 +21,7 @@ struct CoverageDestination: View {
 
   @ViewBuilder private func destination(_ item: CoverageItem) -> some View {
     if item.canDraft {
-      RequestDraftView(target: item)
+      RequestDraftView(target: item, note: $note)
         .id(item.id)
         .toolbar {
           if item.status == .gap && !store.sample {
